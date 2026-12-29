@@ -1,6 +1,6 @@
 # Follow a turn through MERIT
 
-Start in [the replay](../tools/demo.py). Put a breakpoint on `room.reserve()`. Each pass gives one participant permission to speak. Step over `room.deliver()` and see which question is still waiting.
+Start in [the scripted routing test](../tools/demo.py). Put a breakpoint on `room.reserve()`. Each pass gives one participant permission to speak. Step over `room.deliver()` and see which question is still waiting.
 
 ![Peers A and B exchange questions through MERIT. C receives only the approved task and returns one result. Stop cancels the open turn.](route.svg)
 
@@ -16,7 +16,7 @@ Start in [the replay](../tools/demo.py). Put a breakpoint on `room.reserve()`. E
 
 ## Follow the evidence
 
-- [Open the desktop sample](replay.md) and step through all seven inputs.
+- [Read the recorded discussions](replay.md) and inspect the input to each turn.
 - [Trace the missing question](handoff.md) from a plausible screen to an incomplete prompt.
 - [Measure the router](timing.md) separately from inference.
 

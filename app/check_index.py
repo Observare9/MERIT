@@ -36,7 +36,7 @@ FORBIDDEN = frozenset("""
 # before adding a pin. Keep the current SHA-256 first. Older pins at the same
 # path are accepted only when checking ancestry, never for a staged update.
 REVIEWED_MEDIA = {
-    "docs/desktop.png": ("de3dce3b9f152bd95f039233c34e615b5876cde6fb7cb860c5299bcda3851844",),
+    "docs/desktop.png": ("0872205a97b52a4e113ccd609a29b953ff1726e92983dfedb1effcad0620dadf", "de3dce3b9f152bd95f039233c34e615b5876cde6fb7cb860c5299bcda3851844",),
     "docs/discussion.gif": ("15157c5e1c4a2c8efd751dff250b79748eb25c751ef101e5fd9a73d108c572f3",),
 }
 

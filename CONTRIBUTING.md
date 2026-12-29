@@ -31,8 +31,8 @@ Review workflow edits and test changes as carefully as application code. Run the
 
 ## Examples and attribution
 
-I use AI assistants for implementation, review and research. For this walkthrough, ChatGPT helped build and test the replay. Gemini and Claude reviewed the handoff design and suggested counterexamples. Hermes reviewed how a reader could verify the examples. The peer dialogue itself is scripted. The model names in the screenshot belong to a test fixture.
+I use AI assistants for implementation, review and research. ChatGPT helped build and test the reader. Gemini and Claude reviewed the handoff design and suggested counterexamples. Hermes reviewed the earlier walkthrough. The recorded discussions use invented problems, with the instructions and generated answers available separately. The scripted tests still use fixed answers so a change in routing is easy to spot.
 
-In a change description, say which parts used assistance, what you checked yourself and what remains uncertain. Include a run ID when one exists and is safe to share. Keep provider transcripts and account details private.
+Before adding an example, review every prompt and reply, including the last one. Use invented facts. Omit account identifiers, raw journals and provider credentials. Explain the source, how much guidance was given and what the checks can establish. Review the complete diff before updating the regression digest in [the reader tests](tools/test_conversations.py).
 
-The only binary illustrations accepted are the two reviewed files in the replay. Rebuild from the synthetic fixtures, inspect every frame and check metadata before changing a digest in [check_index.py](app/check_index.py). Keep earlier approved hashes after the current one for history checks. A matching digest identifies the reviewed bytes. It cannot decide whether the screenshot was safe to share.
+The screenshot is pinned by its exact contents. Inspect it at full size and check metadata before changing the current digest in [check_index.py](app/check_index.py). Keep earlier approved hashes for history checks. The scripted GIF was retired. A matching digest identifies bytes, not permission to share them.

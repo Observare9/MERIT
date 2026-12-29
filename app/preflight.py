@@ -25,7 +25,7 @@ from release_checks import KEY
 WORKFLOW = ".github/workflows/verify.yml"
 # Add an exact former path here only after reviewing its entire history.
 # Old text still goes through the same content rules and scanner gates.
-RETIRED = frozenset()
+RETIRED = frozenset({"docs/discussion.gif"})
 LEGACY = {"web/merit.ico", "web/icon192.png", "web/icon512.png"}
 TOOLS = ("git", "gitleaks", "trivy")
 FINDINGS = 42

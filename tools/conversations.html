@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-dark="yes">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MERIT · Recorded discussions</title>
+<style>
+/*DESKTOP*/
+:root{--rail:220px;--scale:16px}
+#sidebar{padding:0 10px}
+#sidebar header{height:59px}
+#sidebar header strong{font-size:14px}
+#sidebar .group-title{font-weight:500;font-size:13px;margin-top:24px}
+#sidebar nav button{display:block;text-align:left;font-size:14px;line-height:1.45;padding:9px 11px;white-space:normal}
+#sidebar .foot{color:var(--muted);padding:16px 10px;font-size:13px;line-height:1.6}
+#bar{padding:0 24px;min-height:56px;gap:10px;border-bottom:1px solid var(--line)}
+#bar b{font-weight:580;letter-spacing:-.02em}
+#bar small{color:var(--muted);font-size:13px}
+#bar button{font-size:13px;padding:6px 10px}
+#transcript .content{max-width:780px;width:calc(100% - 44px);padding:0 0 32px}
+#filters{margin:11px 0 0;padding:0;gap:4px}
+#filters button{font-size:14px;padding:6px 10px}
+#filters span{font-size:13px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+#timeline .m-head h3{margin:0;font-size:16px}
+#timeline article{padding:14px 0;line-height:1.52}
+#timeline article.user{padding:11px 16px;margin:17px 0 10px auto;max-width:88%}
+#timeline article p{margin:7px 0 0;line-height:1.52}
+#timeline .m-head button{margin-left:auto;font-size:13px;color:var(--muted);padding:4px 7px}
+#timeline .m-head small{font-size:13px}
+#timeline article.user p{margin:0}
+#timeline .m-head button:hover,#timeline .m-head button[aria-expanded=true]{color:var(--ink);background:var(--hover)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);padding:15px;border-radius:9px;font:14px/1.6 Consolas,monospace;user-select:text}
+#timeline .reference,#timeline .context{margin:18px 0 8px;padding:16px 0;border-top:1px solid var(--line);font-size:15px}
+#timeline .context{color:var(--muted)}
+#timeline .reference b{color:var(--accent);font-weight:550}
+#timeline .reference p{margin-top:5px}
+#choose{display:none}
+#bar #change{font-size:13px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent)}
+@media(max-width:840px){
+ #sidebar{display:none}#choose{display:block;max-width:67%;font-size:15px;background:var(--bg);color:var(--ink);border:none}
+ #bar b,#bar small,#bar .divider{display:none}
+ #bar{padding:0 12px;min-height:48px}#bar:before{content:"MERIT";font-size:12px;letter-spacing:.1em;font-weight:bold}
+ #transcript .content{width:calc(100% - 26px)}
+ #timeline article.user{max-width:98%}#timeline .m-head button{font-size:12px}
+ #filters span{font-size:12px}#filters button{font-size:13px}
+}
+@media(max-width:475px){#filters span{width:100%;padding:8px 0 0 9px}#timeline .m-head{gap:6px}#bar:before{display:none}#choose{max-width:75%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true"><!--MARK--></svg>
+<aside id="sidebar" aria-label="Recorded discussions">
+<header><strong><svg class="icon"><use href="#mark"/></svg>MERIT</strong></header>
+<nav id="runs" aria-label="Choose a discussion"></nav>
+<div class="foot">Recorded discussions<br>28 December 2026<br>Read only</div>
+</aside>
+<main>
+<header id="bar">
+<b id="name"></b><select id="choose" aria-label="Recorded discussions"></select>
+<div class="grow"></div><small>Saved conversation</small><button id="change">Light mode</button>
+</header>
+<div id="transcript" tabindex="0">
+<div class="content">
+<div id="filters"><button id="chat">Conversation</button><button id="instructions">Instructions</button><button id="info">About this run</button><span id="duration"></span></div>
+<div id="timeline"></div>
+</div>
+</div>
+</main>
+<script>
+'use strict';
+const records=/*RECORDS*/, icons=/*ICONS*/;
+const byId=id=>document.getElementById(id);
+function add(parent,tag,txt='',cls=''){
+ const node=document.createElement(tag);
+ if(cls)node.className=cls;
+ node.textContent=txt;
+ parent.append(node);
+ return node;
+}
+const labels={'gpt-6.3-astra':['ChatGPT','gpt'],'gemini-4-neon':['Gemini','gemini'],'qwen3.5:9b':['Qwen','local']};
+const page=byId('timeline'), menu=byId('runs'), select=byId('choose');
+let active=0, tab='chat';
+function person(turn){
+ const [name,icon]=labels[turn.model];
+ return [icon==='local'?'Qwen / '+(turn.speaker==='A'?'Field log':'Monitor'):name,icon];
+}
+function showTurn(t,index){
+ const [name,icon]=person(t);
+ const box=add(page,'article','','m-answer'), head=add(box,'div','','row m-head');
+ const mark=add(head,'span','','m-sign '+icon);
+ mark.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[icon]+'</svg>';
+ add(head,'h3',name);
+ const action={ASK:'Question',ANSWER:'Reply',FINAL:'Proposed answer',PASS:'Unresolved'}[t.kind];
+ add(head,'small',action+' · '+(t.elapsed_ms/1000).toFixed(1)+'s');
+ const open=add(head,'button','Prompt');
+ open.setAttribute('aria-label','Prompt for turn '+(index+1));
+ open.setAttribute('aria-expanded','false');
+ const input=add(box,'pre',t.prompt);input.hidden=true;
+ open.onclick=()=>{input.hidden=!input.hidden;open.setAttribute('aria-expanded',String(!input.hidden));open.textContent=input.hidden?'Prompt':'Hide prompt'};
+ add(box,'p',t.text,'text');
+}
+function note(title,body,cls=''){
+ const el=add(page,'article','',cls);
+ add(el,'b',title);add(el,'p',body,'text');
+}
+function show(){
+ const r=records[active],local='sample' in r;
+ byId('name').textContent=r.title;select.value=String(active);
+ byId('duration').textContent=r.turns.length+' turns · '+(r.turns.at(-1).elapsed_ms/1000).toFixed(1)+'s';
+ for(const [i,item] of [...menu.querySelectorAll('button')].entries())item.setAttribute('aria-current',String(i===active));
+ for(const id of ['chat','instructions','info'])byId(id).setAttribute('aria-pressed',String(tab===id));
+ page.replaceChildren();
+ if(tab==='chat'){
+  add(add(page,'article','','user'),'p',r.plan.goal,'text');
+  r.turns.forEach(showTurn);
+  if(local)note('Independent check',r.sample+' + 90 = '+r.deadline+'. At second 140 the reading is '+(r.stale?'stale.':'still fresh.')+' '+r.review,'reference');
+  else note('From the desktop journal','Open a prompt to see the instructions and earlier messages MERIT sent on that turn.','context');
+ }else if(tab==='instructions'){
+  note('Shared task',r.plan.goal);
+  note(person(r.turns[0])[0],r.plan.a);
+  note(local?'Qwen / Monitor':person(r.turns[1])[0],r.plan.b);
+  if(r.plan.clarification)note('Released when the second participant asked',r.plan.clarification);
+  note('Routing',r.plan.require_followup?'The second participant had to ask a follow-up or pass. MERIT checked which question each answer closed.':'The router allowed up to '+r.plan.limit+' turns in this reconstruction. It did not require a follow-up.');
+ }else{
+  note('28 December 2026',local?'One local Qwen model handled two roles with separate prompts through MERIT. The sensor readings are invented. The replies were generated locally.':'ChatGPT and Gemini responded through MERIT on invented facts. The directions guided their roles. They generated their own words. These are saved exchanges, not an open connection.');
+  note('What you see','This read-only export uses the desktop stylesheet. It labels each action in the heading. The body is the model’s text. Times are elapsed from the first request, including startup. No messages leave this page.');
+  note('How to check it',local?'The arithmetic below the conversation is calculated independently. The reply links below can be correct even when the conclusion is wrong.':'The recorded prompts and stored reply checksums were checked against the local journal before export. The public copy can reproduce the prompts and links. It cannot authenticate a provider on its own.');
+  note('Request and reply numbers',!r.links.length?'No question received an answer.':r.links.map(pair=>pair.join(' → ')).join('     '));
+  for(const t of r.turns)note(t.model,t.reply);
+ }
+ byId('transcript').scrollTop=0;
+}
+function choose(i){active=i;tab='chat';show()}
+let prev;
+records.forEach((r,i)=>{
+ const group='sample' in r?'Local Qwen · two roles':'ChatGPT and Gemini';
+ if(group!==prev)add(menu,'div',group,'group-title');
+ prev=group;
+ add(menu,'button',r.title).onclick=()=>choose(i);
+ select.add(new Option(r.title,String(i)));
+});
+select.onchange=()=>choose(Number(select.value));
+for(const id of ['chat','instructions','info'])byId(id).onclick=()=>{tab=id;show()};
+byId('change').onclick=()=>{const d=document.documentElement.dataset;d.dark=d.dark==='yes'?'no':'yes';byId('change').textContent=d.dark==='yes'?'Light mode':'Dark mode'};
+show();
+</script>
+</body>
+</html>

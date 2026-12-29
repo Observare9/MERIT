@@ -1,30 +1,29 @@
 # MERIT
 
-I built MERIT so I could put two AI models on the same problem and see exactly what they asked each other. Either one can hand a third model a single task. I choose the participants, set a turn limit and can stop the discussion mid-reply.
+I built MERIT to see what happens between asking two AI models a question and getting one answer back. I can give each model a different piece of the problem, let them question each other and inspect exactly what went into each turn.
 
 **Windows desktop · Work in progress**
 
-[See the desktop](docs/replay.md) · [Follow a turn](docs/README.md) · [Read the bug report](docs/handoff.md) · [Experiment 1](docs/experiment-1.md)
+[Read the conversations](docs/replay.md) · [Trace a turn through the code](docs/README.md) · [Experiment 1](docs/experiment-1.md)
 
-## Eleven seconds left
+## What did 37 out of 37 miss?
 
-A sensor reading arrives at second 140. It expires after 90 seconds. When should the monitor flag it?
+ChatGPT had a count of 37 matched HTTP connections. Gemini had two Windows events that showed connections closing without a corresponding open. I asked whether the numbers added up.
 
-The first thing I want the second model to ask is *when did the sensor take the reading?* In this example it was second 61. The message at 140 was a duplicate. Start the clock on delivery and you give a stale reading another 79 seconds.
+The useful part came on the fourth turn. ChatGPT pointed out that counting the same connection twice could hide a missing one. You'd still get 37.
+
+![Saved MERIT discussion. Gemini asks about coverage, ChatGPT asks what was missing, and the two propose checking each attempt separately.](docs/desktop.png)
+
+Five turns in 81 seconds. I gave the models their facts and instructions. They generated the replies. This is a read-only export of a guided exercise based on [an open investigation](docs/experiment-1.md). The cause of those two events is still unknown.
+
+## Try it
+
+From the repo root with Python 3.14, build the reader and open `discussions.html` one directory up. It works offline.
 
 ```sh
-python -I -B tools/demo.py
+python -I -B tools/conversations.py ../discussions.html
 ```
 
-Run from the repo root with Python 3.14. No install, account or network needed. Expect a deadline of **151**, then two failure cases, **unresolved** and **stopped**.
+Try **No directions**, then **One hint**. In the first run, the model stopped because it lacked a fact. In the second, it knew who to ask. It still got the deadline wrong. Open **Prompt** above either reply to see why.
 
-![Seven scripted turns in the MERIT discussion panel. B asks for the sample time. C gets one calculation. A reports a deadline of 151.](docs/discussion.gif)
-
-[Read the seven turns or step through each prompt](docs/replay.md). The example uses invented times inspired by [Sentinel](https://github.com/Observare9/sentinel). MERIT routes the turns and checks which request each reply closes. The script supplies the words and the arithmetic.
-
-## What I'm checking
-
-- **Did the question survive the handoff?** The screen showed the question even when the peers only got an ID. [How I caught it and what changed](docs/handoff.md).
-- **What happens after Stop?** In one local Qwen run I matched all 37 HTTP connections. Two Windows close events still have no matching open. [See the counts and the next test](docs/experiment-1.md).
-
-[Routing timings](docs/timing.md) · [Desktop guide](app/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Run a fresh discussion locally](docs/replay.md) · [Read the handoff bug report](docs/handoff.md) · [Desktop guide](app/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

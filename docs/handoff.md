@@ -36,4 +36,4 @@ python -B -m unittest test_live_dialogue.DesktopDialogue.test_peer_requested_tas
 
 That shorter case asks for 9 + 8. It checks all five calls, both peer prompts and the one dispatch through a simulated specialist route. It doesn't establish what a live model understood.
 
-[Inspect the prompts](replay.md) · [Code map](README.md)
+[Read the recorded discussions](replay.md) · [Code map](README.md)

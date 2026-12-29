@@ -1,0 +1,91 @@
+"""Offline integrity, routing and disclosure checks for the saved conversations."""
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import conversations as reader
+import live_sensor as sensor
+
+
+class Conversations(unittest.TestCase):
+    def test_reviewed_copy_including_last_replies(self):
+        # A regression pin for the reviewed copy, not provider authentication.
+        digest = sha256(json.dumps(reader.RUNS, sort_keys=True).encode()).hexdigest()
+        self.assertEqual(digest, "6973a89fa7616173e3ff703d6568377611780e4867ae426379be16737adcdc36")
+        for run in reader.RUNS:
+            reader.check(run)
+
+    def test_reject_changed_timing_speaker_prompt_or_links(self):
+        for field, value in (("elapsed_ms", 0), ("elapsed_ms", True), ("model", "other"),
+                             ("prompt_sha256", ""), ("reply", "ASK: Who?")):
+            with self.subTest(field=field):
+                run = deepcopy(reader.RUNS[0])
+                run["turns"][2][field] = value
+                with self.assertRaises(ValueError):
+                    reader.check(run)
+        run = deepcopy(reader.RUNS[0])
+        run["links"].reverse()
+        with self.assertRaises(ValueError):
+            reader.check(run)
+
+    def test_no_external_resources_or_unexpanded_markers(self):
+        html = reader.render()
+        self.assertIn("default-src 'none'", html)
+        self.assertEqual(html.count("</script>"), 1)
+        for text in ("/*RECORDS*/", "/*ICONS*/", "/*DESKTOP*/", "<!--MARK-->", " src=", "C:\\Users\\"):
+            self.assertNotIn(text, html)
+
+    def test_reference_boundary(self):
+        for sample, stale in [(49, True), (50, True), (51, False)]:
+            def respond(*args, **kwargs):
+                return "", "", '{"kind":"PASS","text":"No answer"}', dict(
+                    actual_model=sensor.MODEL, manifest="test", truncated=False)
+            run = sensor.generate(sample, ("test", sensor.MODEL, "test"), respond, open_roles=True)
+            self.assertEqual(run["state"], "unresolved")
+            self.assertEqual(run["reference"], dict(deadline=sample+90, stale=stale))
+        for invalid in (0, True, 140, 61.5):
+            with self.assertRaises(ValueError):
+                sensor.plan(invalid)
+
+    def test_local_plans_and_inputs(self):
+        for run in reader.RUNS:
+            if "sample" not in run:
+                continue
+            staged = run["title"] == "Time held back"
+            kwargs = dict(staged=staged, open_roles=run["title"] == "No directions",
+                          introduce=run["title"] == "One hint")
+            self.assertEqual(sensor.plan(run["sample"], **kwargs), {"clarification": "", **run["plan"]})
+            result = reader.check(run)
+            actual = iter(result["turns"])
+
+            def replay(key, spec, prompt, **kwargs):
+                t = next(actual)
+                self.assertEqual(t["prompt"], prompt)
+                return "", "", json.dumps(dict(kind=t["kind"], text=t["text"])), dict(
+                    actual_model=sensor.MODEL, manifest=spec[2], truncated=False)
+
+            fresh = sensor.generate(run["sample"], ("test", sensor.MODEL, "test"), replay, **kwargs)
+            self.assertEqual(fresh["state"], run["state"])
+            self.assertEqual(fresh["links"], run["links"])
+            self.assertIsNone(next(actual, None))
+            if staged:
+                a, b, third = result["turns"][:3]
+                self.assertNotIn("second 61", a["prompt"] + b["prompt"])
+                self.assertIn("second 61", third["prompt"])
+
+    def test_unconfirmed_model_or_incomplete_reply(self):
+        for field, value in (("truncated", True), ("actual_model", "other"), ("manifest", "other")):
+            def respond(*args, **kwargs):
+                meta = dict(actual_model=sensor.MODEL, manifest="test", truncated=False)
+                meta[field] = value
+                return "", "", '{"kind":"PASS","text":"Stop"}', meta
+            with self.assertRaisesRegex(ValueError, "Unconfirmed"):
+                sensor.generate(61, ("test", sensor.MODEL, "test"), respond)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,46 +1,67 @@
-# Try MERIT without a model account
+# What each model knew
 
-![MERIT in dark mode with a scripted chat about a duplicate sensor reading and 11 seconds remaining. The sidebar also contains the seven-turn discussion.](desktop.png)
+Gemini knew about the two unmatched closes. ChatGPT knew how many pairs the monitor had counted. I asked each to get the other half of the story. Here's the exchange as it came back, with the action labels moved into the headings.
 
-The Windows desktop web interface, rendered in Edge with a temporary journal. The chat above is a separate, two-question example. The names in the model picker identify test slots. Both chats use scripted replies.
+**Gemini / ask / 9.7s**
 
-## See what each participant got
+In this synthetic local monitoring exercise, do the paired totals you observe prove full coverage, and what evidence or discrepancies might still be missing from those totals?
 
-From the repo root, use Python 3.14 to make a standalone page outside the checkout.
+**ChatGPT / ask / 11.8s**
+
+What evidence do you have about unpaired events, event loss, and target reuse across the HTTP and helper observations?
+
+**Gemini / answer / 28.2s**
+
+I see two extra one-sided close events with zero observed bytes, zero trace loss, and paired traffic later on those local targets. Missing evidence: I do not have your paired totals, any HTTP versus helper split, or why those closes occurred, so these observations alone do not prove full coverage.
+
+**ChatGPT / answer / 31.2s**
+
+No. I see 37/37 HTTP and 34 helper pairs. Zero trace loss and later paired traffic on reused targets don’t explain the two one-sided closes with zero observed bytes. For one run, independently count HTTP and helper attempts by unique attempt ID and require exactly one pair per ID. Reject a missing attempt masked by a duplicate pair on the same target.
+
+**Gemini / final / 81.3s**
+
+No; 37/37 HTTP and 34 helper pairs do not prove coverage. Two one-sided zero-byte closes are unexplained despite zero trace loss and later paired traffic on reused targets; missing evidence is close causes and expected helper total. Check: per run, independently count HTTP/helper attempts by unique ID, require exactly one pair per ID, and reject duplicates masking a missing attempt.
+
+## How much was scripted?
+
+The monitoring exercise uses invented inputs drawn from [Experiment 1](experiment-1.md). I specified the questions to cover and required a follow-up. The models supplied the wording and the proposed check. This conversation doesn't explain the two closes. It tells me what I'd need to measure next.
+
+The [reader](../tools/conversations.py) includes three other desktop discussions. In the two calendar runs I changed one person's unavailable day from Tuesday to Wednesday. The proposed meeting moved from Wednesday to Tuesday. Open **Instructions** to compare the assignments, then **Prompt** for the text MERIT sent to the next participant.
 
 ```sh
-python -I -B tools/replay_ui.py ../MERIT-replay.html
+python -I -B tools/conversations.py --check
+python -I -B tools/conversations.py ../discussions.html
 ```
 
-Open the new file. Click **Next turn** until turn 5, then **Read C's prompt**. Compare it with B's prompt on turn 6. C gets one arithmetic problem. B sees the task in context, including the reply. Back and Replay revisit the same example. The generator refuses to overwrite an existing file.
+Run from the repo root with Python 3.14. Choose a new output filename. The reader uses [MERIT's desktop styles](../app/web/style.css). It doesn't contact a model or open your journal.
 
-The [generator](../tools/replay_ui.py) runs the [Python router](../app/live_dialogue.py), then embeds the seven results, prompts and [desktop panel code](../app/web/discussion.js) in the page. The notes, controls and compact layout are specific to this replay. The [animation](discussion.gif) shows its seven frames. Playback speed is illustrative. You're looking at router inputs, before any provider-specific formatting.
+## What if I leave the questions up to the model?
 
-## Transcript
+I gave two roles different facts about the same sensor. The field technician had the sample time. The monitor operator had the expiry rule. A duplicate came in at second 140. Both roles ran on the same local Qwen model, with separate prompts.
 
-| Turn | Route | What was said |
+| Run | What I supplied | What came back |
 | --- | --- | --- |
-| 1 | A to B | A reading came in at second 140. When does it expire? |
-| 2 | B to A | When was it sampled? |
-| 3 | A to B | At second 61. This was a duplicate. |
-| 4 | B to C | Add 90 seconds to second 61. Return the deadline in seconds. |
-| 5 | C to B | 151 seconds |
-| 6 | B to A | It expires at second 151, eleven seconds after delivery. |
-| 7 | A to user | The duplicate at 140 leaves the original deadline at 151. |
+| No directions | Just the task and the two sets of facts | The field role stopped because it lacked the threshold. |
+| One hint | I named the information each partner had. | The field role asked for the threshold. The operator calculated from 140 without asking when the sensor sampled. Both used 230. |
+| 11 seconds left | I told the roles what to ask and required a follow-up. | The first question revealed the timestamp early. The model got the deadline right and still called the reading stale. |
+| 7 seconds overdue | I moved the sample from second 61 to 43. | It flagged the reading correctly but gave 134 instead of 133. |
+| Time held back | MERIT withheld the original time until the follow-up. | The timestamp stayed out of the opening question. Both roles still said 140 was past 151. |
 
-Turn 3 answers 2, turn 5 answers 4 and turn 6 answers 1. Turn 7 is a proposal. Try changing `151` to `152` in a copy of the script. The reply can still reach the right person with the wrong answer.
+A reading taken at second 61 expires at **61 + 90 = 151**. At 140 it has 11 seconds left. Starting the clock on delivery gives it 79 extra seconds. The example grew out of [Sentinel](https://github.com/Observare9/sentinel). All times here are invented.
 
-![Sample at 61 seconds, duplicate delivery at 140, expiry at 151.](trace.svg)
+### Run it live
 
-## Open the desktop sample
-
-From a Windows checkout, build the local icons and run the [sample](../tools/desktop_sample.py).
+On Windows with Ollama and `qwen3.5:9b` already installed, run either command. Each turn prints to the terminal as it arrives. The final JSON includes an independent calculation. A model may pass without answering. That exits with an unresolved result. These runs can differ on your machine.
 
 ```sh
-python -B app/build_icons.py
-python -I -B tools/desktop_sample.py
+python -I -B tools/live_sensor.py --local --sample 61 --open
+python -I -B tools/live_sensor.py --local --sample 61 --introduce
 ```
 
-Open the printed loopback address in a fresh browser profile. Choose **Seven turns** in the sidebar to inspect the longer journal. The sample blocks writes from the browser. Close the tab and press Enter in the terminal to discard the temporary journal. This test uses local HTTP. The standalone replay above works without a server.
+Omit the mode for the guided version. Use `--stage` to hold the sample time back. The [runner](../tools/live_sensor.py) uses the [same router as the desktop](../app/live_dialogue.py). It limits the first two modes to seven calls and the guided versions to five. The [scripted regression](../tools/demo.py) still exists to test delegation and Stop with repeatable replies.
 
-[Back to MERIT](../README.md) · [Inspect the handoff](handoff.md)
+## What can I verify?
+
+I checked the 16 ChatGPT and Gemini replies against the desktop journal and reproduced the prompts before export. The 19 Qwen turns came from separate local runs. For Qwen the prompt digests were computed during reconstruction. The [selected text](../tools/recorded_runs.py) excludes account and session identifiers.
+
+The offline check rebuilds the router prompts, compares their digests and checks which messages answered which questions. [The tests](../tools/test_conversations.py) also pin the reviewed text, including final replies. These checks catch changes to the example. They can't independently authenticate a provider or tell you whether a conclusion is right.

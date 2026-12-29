@@ -305,7 +305,6 @@ app/workspace_app.py
 app/workspaces.py
 docs/README.md
 docs/desktop.png
-docs/discussion.gif
 docs/experiment-1.md
 docs/handoff.md
 docs/observation.svg
@@ -316,10 +315,15 @@ docs/trace.svg
 source-files.txt
 tools/bench.py
 tools/check.py
+tools/conversations.html
+tools/conversations.py
 tools/demo.py
 tools/desktop_sample.py
+tools/live_sensor.py
+tools/recorded_runs.py
 tools/replay_ui.py
 tools/test_bench.py
+tools/test_conversations.py
 tools/test_demo.py
 tools/test_replay_ui.py
 tools/test_repository.py
