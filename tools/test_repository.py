@@ -1,4 +1,6 @@
 """Guard the small set of rules that keep a growing checkout reviewable."""
+from base64 import b64decode
+from hashlib import sha256
 from pathlib import Path
 import sys
 import unittest
@@ -6,6 +8,59 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check
+
+
+class ReviewedMedia(unittest.TestCase):
+    # Tiny 1x1 fixtures. No dependence on generated screenshots or a network.
+    fixtures = {
+        "docs/desktop.png": b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
+        "docs/discussion.gif": b64decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="),
+    }
+
+    def setUp(self):
+        self.pins = check.check_index.REVIEWED_MEDIA
+        self.assertEqual(self.pins.keys(), self.fixtures.keys())
+        reviewed = {name: (sha256(blob).hexdigest(),) for name, blob in self.fixtures.items()}
+        self.enterContext(patch.dict(self.pins, reviewed))
+
+    def test_exact_review_only(self):
+        for name, blob in self.fixtures.items():
+            validate = check.check_index.validate
+            validate(name, "100644", blob, {name})
+            for path, mode, data in [
+                (name.upper(), "100644", blob), ("docs/copy.png", "100644", blob),
+                (name, "100755", blob), (name, "100644", b"print('test')"),
+                (name, "100644", blob + b"hidden" + blob[-12:]),
+                (name, "100644", blob[:8] + b"metadata" + blob[8:]),
+                (name, "100644", blob[:-1]), ("text.md", "100644", blob),
+            ]:
+                with self.subTest(name=name, path=path, mode=mode), self.assertRaises(ValueError):
+                    validate(path, mode, data, {path})
+            with self.assertRaises(ValueError):
+                validate(name, "100644", blob, set())
+
+    def test_previous_pin_only_in_ancestry(self):
+        for name, blob in self.fixtures.items():
+            self.pins[name] = ("0" * 64,) + self.pins[name]
+            with self.assertRaises(ValueError):
+                check.check_index.validate(name, "100644", blob, {name})
+            check.check_index.validate(name, "100644", blob, {name}, historical=True)
+
+    def test_shared_object_cannot_hide_an_earlier_path_or_mode(self):
+        p = check.preflight
+        name = "docs/desktop.png"
+        blob = self.fixtures[name]
+        oid = "a" * 40
+        entries = {name: (oid, len(blob), "100644"), "notes.md": ("b" * 40, 0, "100644")}
+        for path, mode in [("notes.md", "100644"), (name, "100755")]:
+            row = f":000000 {mode} {'0' * 40} {oid} A\0{path}\0".encode()
+            with patch.object(p, "_git", return_value=row):
+                prior = p._history(None, {}, oid, entries)
+            self.assertEqual(prior, {oid: {(path, mode)}})
+            with patch.object(p, "_git", return_value=b"fixture\0"), \
+                    patch.object(p, "_prior_contents", return_value=[(oid, blob)]), \
+                    self.assertRaises(ValueError):
+                p._check_history(None, {}, oid, prior, entries)
 
 
 class SourcePolicy(unittest.TestCase):

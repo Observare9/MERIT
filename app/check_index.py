@@ -1,4 +1,5 @@
 """Check the complete Git index, including staged additions outside the release."""
+from hashlib import sha256
 from pathlib import Path
 import re
 import subprocess
@@ -31,6 +32,14 @@ FORBIDDEN = frozenset("""
     data private exports backups imports logs out artifacts sessions userdata
 """.split())
 
+# Review the visible contents, remove metadata and inspect the final bytes
+# before adding a pin. Keep the current SHA-256 first. Older pins at the same
+# path are accepted only when checking ancestry, never for a staged update.
+REVIEWED_MEDIA = {
+    "docs/desktop.png": ("de3dce3b9f152bd95f039233c34e615b5876cde6fb7cb860c5299bcda3851844",),
+    "docs/discussion.gif": ("15157c5e1c4a2c8efd751dff250b79748eb25c751ef101e5fd9a73d108c572f3",),
+}
+
 
 def check_paths(entries):
     """Check exact Git spellings before any filesystem normalization."""
@@ -51,10 +60,24 @@ def check_paths(entries):
             prefixes[key] = part, leaf
 
 
-def validate(name, mode, blob, permitted):
+def validate(name, mode, blob, permitted, *, historical=False):
     check_paths([(mode, name)])
     if name not in permitted or mode not in ("100644","100755"):
         raise ValueError("Unlisted path or unsupported mode")
+    if len(blob)>2_000_000:
+        raise ValueError("Oversized source")
+    if KEY.search(blob) or re.search(rb"(?i)(?:-----BEGIN [A-Z ]*PRIVATE KEY|(?:\b(?:password|secret|api_key|token)\s*[:=]\s*['" + b'"]' + rb"[\w-]{16,})|[A-Z]:[\\/]Users[\\/][^\\/\s]+[\\/])", blob):
+        raise ValueError("Review sensitive pattern privately")
+    if name in REVIEWED_MEDIA:
+        pins = REVIEWED_MEDIA[name]
+        # Pin the entire payload, including metadata and any trailing bytes.
+        start, end = ((b"\x89PNG\r\n\x1a\n", b"\0\0\0\0IEND\xaeB\x60\x82")
+                      if name.endswith(".png") else (b"GIF89a", b";"))
+        if (mode != "100644" or len(blob) >= 2_000_000
+                or not blob.startswith(start) or not blob.endswith(end)
+                or sha256(blob).hexdigest() not in (pins if historical else pins[:1])):
+            raise ValueError("Media requires exact path, non-executable mode and reviewed bytes")
+        return
     p = Path(name)
     if (p.is_absolute() or p.drive or "\\" in name or ":" in name
             or any(part.lower() in {"..","data","private","exports","backups","imports","logs","out","artifacts","node_modules"}
@@ -63,13 +86,9 @@ def validate(name, mode, blob, permitted):
             and p.suffix.lower() not in {".md",".py",".pyw",".cs",".command",".cmd",".js",".ts",".css",".html",
                                          ".hpp",".cpp",".svg",".webmanifest",".yml"}):
         raise ValueError("Runtime, private or unsupported path")
-    if len(blob)>2_000_000:
-        raise ValueError("Oversized source")
     blob.decode("utf-8")
     if b"\0" in blob:
         raise ValueError("Binary payload")
-    if KEY.search(blob) or re.search(rb"(?i)(?:-----BEGIN [A-Z ]*PRIVATE KEY|(?:\b(?:password|secret|api_key|token)\s*[:=]\s*['" + b'"]' + rb"[\w-]{16,})|[A-Z]:[\\/]Users[\\/][^\\/\s]+[\\/])", blob):
-        raise ValueError("Review sensitive pattern privately")
 
 
 def main():

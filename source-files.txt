@@ -304,6 +304,8 @@ app/web/team.js
 app/workspace_app.py
 app/workspaces.py
 docs/README.md
+docs/desktop.png
+docs/discussion.gif
 docs/experiment-1.md
 docs/trace.svg
 source-files.txt

@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import tempfile
 
-from check_index import ROOT, check_paths, validate
+from check_index import REVIEWED_MEDIA, ROOT, check_paths, validate
 from release_checks import KEY
 
 
@@ -120,8 +120,8 @@ def _contents(root, env, revisions):
 
 
 def _history(root, env, head, entries):
-    """Deduplicate revisions by object ID, preferring text over legacy binary paths."""
-    current = {oid for oid, _, _ in entries.values()}
+    """Read each revision once but apply every distinct path and mode policy."""
+    current = {(oid, name, mode) for name, (oid, _, mode) in entries.items()}
     records = _git(root, env, "log", "--root", "--format=", "--raw", "--no-abbrev", "-z",
                    "--no-renames", "--no-ext-diff", "--no-textconv", "-m", head, "--").decode().split("\0")
     if len(records) % 2 != 1 or records[-1]:
@@ -136,8 +136,10 @@ def _history(root, env, head, entries):
             continue
         if mode not in ("100644", "100755") or len(oid) != len(head) or not re.fullmatch("[0-9a-f]+", oid):
             raise ValueError("Unsupported historical entry")
-        if oid not in current and (oid not in prior or name not in LEGACY):
-            prior[oid] = (name, mode)
+        # A binary at an approved path today may have appeared as source in
+        # an older commit, or under a different mode. Verify those uses too.
+        if (oid, name, mode) not in current:
+            prior.setdefault(oid, set()).add((name, mode))
     return prior
 
 
@@ -170,16 +172,23 @@ def _check_history(root, env, head, prior, permitted):
     for message in messages:
         # Apply the same text and credential rules without writing messages to disk.
         validate("message.md", "100644", message, {"message.md"})
-    icons = 0
+    icons = media = text = 0
+    allowed = set(permitted) | RETIRED
     for key, blob in _prior_contents(root, env, list(prior)):
-        name, mode = prior[key]
-        if name in LEGACY:
-            icons += 1
-            if KEY.search(blob):
-                raise ValueError("Review historical binary privately")
-        else:
-            validate(name, mode, blob, set(permitted) | RETIRED)
-    return dict(commit_messages=len(messages), prior_text_blobs=len(prior)-icons, legacy_icons=icons)
+        uses = prior[key]
+        for name, mode in uses:
+            if name in LEGACY:
+                if KEY.search(blob):
+                    raise ValueError("Review historical binary privately")
+            else:
+                validate(name, mode, blob, allowed, historical=True)
+        icons += any(name in LEGACY for name, _ in uses)
+        media += any(name in REVIEWED_MEDIA for name, _ in uses)
+        text += any(name not in LEGACY and name not in REVIEWED_MEDIA for name, _ in uses)
+    report = dict(commit_messages=len(messages), prior_text_blobs=text, legacy_icons=icons)
+    if media:
+        report["prior_media_blobs"] = media
+    return report
 
 
 def inspect_source(root, env):
