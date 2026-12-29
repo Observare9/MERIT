@@ -1,6 +1,7 @@
 """Offline checks for the public walkthrough. Run with python -I -B tools/test_demo.py."""
 from contextlib import redirect_stdout
 from io import StringIO
+import json
 import os
 from pathlib import Path
 import sys
@@ -68,6 +69,27 @@ class Walkthrough(unittest.TestCase):
             for structured in (False, True):
                 with self.subTest(automatic=automatic, structured=structured):
                     self.specialist(automatic, structured)
+
+    def test_both_peers_see_the_approved_task_and_its_actual_result(self):
+        for structured in (True, False):
+            room, turn = self.specialist(structured=structured)
+            with self.assertRaises(AttributeError):
+                room.specialist = "Changed after approval"
+            room.deliver(turn, "152 seconds")
+            for peer in "BA":
+                request = room.reserve(structured=structured)
+                self.assertEqual(request.speaker, peer)
+                history = json.loads(request.prompt.split("Transcript: ", 1)[1].splitlines()[0])
+                self.assertEqual(history[3]["task"], demo.TASK)
+                self.assertEqual(history[3]["text"], "task")
+                self.assertEqual(history[4]["parent"], 4)
+                self.assertEqual(history[4]["text"], "152 seconds")
+                self.assertEqual(request.prompt.count(demo.TASK), 1)
+                self.assertNotIn("DELEGATE", request.actions)
+                if peer == "B":
+                    room.deliver(request, "ANSWER: Check that result.")
+            self.assertEqual(room.messages[3].text, "task")
+            self.assertEqual(room.calls, 7)
 
     def test_stop_during_assignment(self):
         for automatic in (False, True):

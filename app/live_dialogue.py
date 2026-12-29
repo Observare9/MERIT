@@ -66,7 +66,7 @@ class Dialogue:
         if type(require_followup) is not bool or (require_followup and limit < 5 + int(assign_on_open)):
             raise ValueError('A follow-up needs five calls or six with an automatic task.')
         self.require_followup = require_followup
-        self.specialist = specialist
+        self._specialist = specialist
         self._assigned = set()
         self._brief = {'A':lead, 'B':peer}
         self._lock = threading.Lock()
@@ -76,6 +76,11 @@ class Dialogue:
         self.limit = limit
         self.state = 'active'
         self.calls = 0
+
+    @property
+    def specialist(self):
+        """Use the original approved text for dispatch and later peer review."""
+        return self._specialist
 
     @property
     def messages(self):
@@ -155,7 +160,11 @@ class Dialogue:
             if first_reply:
                 options = ['ASK: ask A for the missing detail before answering',
                            'PASS: explain why you cannot continue']
-            history = [vars(m) for m in self._log]
+            # After delegation the task leaves the action menu. Keep the approved
+            # question next to its ID for both peers, without changing the log.
+            history = [dict(vars(m), task=self.specialist)
+                       if m.kind=='DELEGATE' and m.recipient=='C' else vars(m)
+                       for m in self._log]
             if self.assign_on_open and self._assigned:
                 history.insert(1,dict(speaker='user',recipient='C',kind='TASK',text=self.specialist))
             brief = self._brief[speaker]

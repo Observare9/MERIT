@@ -90,6 +90,22 @@ class DesktopDialogue(unittest.TestCase):
         self.assertEqual([self.keys.index(k) for k,_ in self.calls],[0,2,1,0,1,0])
         self.isolated.assert_called_once()
 
+    def test_peer_requested_task_stays_with_result(self):
+        self.answers=['ASK: Count?', 'DELEGATE: task', '17', 'ANSWER: 17', 'FINAL: 17']
+        row=self.start(limit=5)
+        for _ in self.answers.copy():
+            row=self.step(row)
+        self.assertEqual(row['state'],'candidate')
+        self.assertEqual(row['links'],[[2,3],[1,4]])
+        self.assertEqual([self.keys.index(k) for k,_ in self.calls],[0,1,2,1,0])
+        self.assertEqual(self.calls[2][1],self.plan['task'])
+        self.isolated.assert_called_once()
+        for key,prompt in self.calls[3:]:
+            with self.subTest(peer=self.keys.index(key)):
+                self.assertIn('17',prompt)
+                self.assertEqual(prompt.count(self.plan['task']),1)
+                self.assertNotIn('DELEGATE: task',prompt)
+
     def test_nested_and_standalone(self):
         self.answers=['ASK: What code?', 'ASK: Which team?', 'ANSWER: Cedar',
                       'DELEGATE: task','17','ANSWER: Cedar 17','FINAL: Cedar 17']
