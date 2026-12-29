@@ -61,6 +61,7 @@ def main():
     run("tools/test_bench.py")
     if opts.full:
         subprocess.run([sys.executable, "-B", "build_icons.py"], cwd=APP, check=True)
+        run("tools/test_replay_ui.py")
         run("experiments/os_launch.py", "--check", cwd=APP)
         run("experiments/batch_checks.py", "--release", cwd=APP)
     check_tree(opts.history)
