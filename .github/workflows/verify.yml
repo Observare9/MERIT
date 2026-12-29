@@ -25,9 +25,11 @@ jobs:
         with:
           node-version: "24.21.0"
           package-manager-cache: false
-      - name: Use the full Windows temp path for assignment checks
+      - name: Share the Windows temp folder with test workers
         run: |
-          python -I -B -c "import os; print('TMPDIR=' + os.path.realpath(os.environ['RUNNER_TEMP'], strict=True))" >> $env:GITHUB_ENV
+          $dir = python -I -B -c "import os; print(os.path.realpath(os.environ['RUNNER_TEMP'], strict=True))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($name in 'TMPDIR', 'TEMP', 'TMP') { "$name=$dir" >> $env:GITHUB_ENV }
       - run: python -I -B ../tools/demo.py
       - run: python -I -B ../tools/test_demo.py
       - run: python -I -B ../tools/test_repository.py
