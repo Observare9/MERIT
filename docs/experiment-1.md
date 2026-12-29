@@ -14,6 +14,8 @@ On an earlier Windows build I ran a local Qwen model against five sample assignm
 | Cut the response short | 1 | No |
 | Start a fresh assignment | 1 | Yes |
 
+![All 37 HTTP connections matched. Two service close events still have no matching open, so the Windows result remains incomplete.](observation.svg)
+
 All 37 HTTP connections matched, including the four task requests. The lab counted 70 processes across three jobs and reported zero active at the end. Two services each had a close event with no recorded data and no matching opening event. Those events are still unexplained. Zero bytes on a close record tells us nothing about an earlier event we might have missed.
 
 ## What would settle it?

@@ -28,3 +28,11 @@ Use `app/` for the desktop, `app/experiments/` for repeatable lab work, `tools/`
 On a trusted Windows checkout with Python 3.14, Node 24 and Git, run `python -I -B tools/check.py --history --full` from a normal terminal. This adds an offline build, desktop tests and recovery rehearsal. A runtime change can alter the expected build fingerprint. Inspect the changed runtime files against the previous commit before updating that expectation in [the launcher](app/experiments/os_launch.py).
 
 Review workflow edits and test changes as carefully as application code. Run the [dedicated scans](SECURITY.md) before sharing. Keep a branch review separate from installing a build. Revert a faulty commit with a reviewed `git revert` and repeat the checks. Reverting code doesn't undo changes to a journal.
+
+## Examples and attribution
+
+I use AI assistants for implementation, review and research. For this walkthrough, ChatGPT helped build and test the replay. Gemini and Claude reviewed the handoff design and suggested counterexamples. Hermes reviewed how a reader could verify the examples. The peer dialogue itself is scripted. The model names in the screenshot belong to a test fixture.
+
+In a change description, say which parts used assistance, what you checked yourself and what remains uncertain. Include a run ID when one exists and is safe to share. Keep provider transcripts and account details private.
+
+The only binary illustrations accepted are the two reviewed files in the replay. Rebuild from the synthetic fixtures, inspect every frame and check metadata before changing a digest in [check_index.py](app/check_index.py). Keep earlier approved hashes after the current one for history checks. A matching digest identifies the reviewed bytes. It cannot decide whether the screenshot was safe to share.

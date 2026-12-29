@@ -307,6 +307,11 @@ docs/README.md
 docs/desktop.png
 docs/discussion.gif
 docs/experiment-1.md
+docs/handoff.md
+docs/observation.svg
+docs/replay.md
+docs/route.svg
+docs/timing.md
 docs/trace.svg
 source-files.txt
 tools/bench.py

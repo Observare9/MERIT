@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-labelledby="title desc">
+  <title id="title">HTTP connections matched, two close events remain unexplained</title>
+  <desc id="desc">In an earlier Windows run, all 37 HTTP connections matched. Separately, two services recorded a close without a matching open. The network evidence remains incomplete.</desc>
+  <rect width="880" height="340" rx="14" fill="#101622"/>
+  <g font-family="Consolas, 'Liberation Mono', monospace" font-weight="bold" fill="#f4f7ff">
+    <g font-size="15" letter-spacing="1.6">
+      <text x="42" y="44" fill="#92aaff">MERIT / EXPERIMENT 1</text>
+      <text x="838" y="44" fill="#b3c2d4" text-anchor="end">03 WINDOWS LAB</text>
+    </g>
+    <path d="M42 66H838M42 256H838M453 94V226" stroke="#344259"/>
+    <g font-size="19" fill="#bfccdd">
+      <text x="50" y="116">HTTP connections</text>
+      <text x="494" y="116">Service close events</text>
+    </g>
+    <g font-size="31">
+      <text x="50" y="165" fill="#83e3c8">37 of 37 matched</text>
+      <text x="494" y="165" fill="#ffbf7b">2 unexplained</text>
+    </g>
+    <path d="M54 195v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25m10-25v25" stroke="#83e3c8" stroke-width="5" fill="none"/>
+    <g fill="none" stroke="#ffbf7b" stroke-width="2.5">
+      <path d="M494 207H625M672 207H803" stroke-dasharray="5 6"/>
+      <path d="M626 195v25M804 195v25" stroke-width="5"/>
+    </g>
+    <text x="42" y="306" font-size="20" fill="#bfccdd">Evidence incomplete. Two closes have no matching open.</text>
+  </g>
+</svg>

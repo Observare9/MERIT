@@ -1,37 +1,30 @@
 # MERIT
 
-MERIT is a desktop app for working through a question with several AI models. You can follow the conversation, see who took an assignment and stop the run while a reply is still on the way.
+I built MERIT so I could put two AI models on the same problem and see exactly what they asked each other. Either one can hand a third model a single task. I choose the participants, set a turn limit and can stop the discussion mid-reply.
 
-**Work in progress** on Windows. [Walk through the code](docs/README.md) or [see what I'm testing](docs/experiment-1.md).
+**Windows desktop · Work in progress**
+
+[See the desktop](docs/replay.md) · [Follow a turn](docs/README.md) · [Read the bug report](docs/handoff.md) · [Experiment 1](docs/experiment-1.md)
 
 ## Eleven seconds left
 
-I used a problem from [Sentinel](https://github.com/Observare9/sentinel) to exercise the discussion code. A sensor reading arrives at second 140. Readings expire after 90 seconds. When does this one expire?
+A sensor reading arrives at second 140. It expires after 90 seconds. When should the monitor flag it?
 
-I only gave you the delivery time. The sensor took the reading at second 61. What arrived at 140 was a duplicate. Restart the clock on delivery and a stale reading looks fresh for another 79 seconds.
-
-![Sampled at 61 seconds, delivered again at 140 and due to expire at 151. Eleven seconds remain.](docs/trace.svg)
+The first thing I want the second model to ask is *when did the sensor take the reading?* In this example it was second 61. The message at 140 was a duplicate. Start the clock on delivery and you give a stale reading another 79 seconds.
 
 ```sh
 python -I -B tools/demo.py
 ```
 
-Run that from the repo root with Python 3.14. It needs no account, packages or network connection.
+Run from the repo root with Python 3.14. No install, account or network needed. Expect a deadline of **151**, then two failure cases, **unresolved** and **stopped**.
 
-Two peers work out which timestamp matters. One hands a third participant a single calculation. The terminal prints all seven turns, then runs two failure cases.
+![Seven scripted turns in the MERIT discussion panel. B asks for the sample time. C gets one calculation. A reports a deadline of 151.](docs/discussion.gif)
 
-| Scripted case | What MERIT does |
-| --- | --- |
-| Ask for the sample time first | Links the three replies to their requests and returns a proposal for second **151**. |
-| Skip the required follow-up | Leaves the question **unresolved**. |
-| Press Stop before the reply arrives | Keeps the run **stopped** and discards the late reply. |
+[Read the seven turns or step through each prompt](docs/replay.md). The example uses invented times inspired by [Sentinel](https://github.com/Observare9/sentinel). MERIT routes the turns and checks which request each reply closes. The script supplies the words and the arithmetic.
 
-The [example](tools/demo.py) supplies the lines. The [desktop router](app/live_dialogue.py) decides which moves are legal. It can flag a skipped question. It can't tell you whether the answer is true.
+## What I'm checking
 
-## On the bench
+- **Did the question survive the handoff?** The screen showed the question even when the peers only got an ID. [How I caught it and what changed](docs/handoff.md).
+- **What happens after Stop?** In one local Qwen run I matched all 37 HTTP connections. Two Windows close events still have no matching open. [See the counts and the next test](docs/experiment-1.md).
 
-When I press Stop, I want to know what already left the machine, what got saved and what a retry could send again. A client can report success even after its response was cut short. MERIT keeps those outcomes separate.
-
-The latest [Windows investigation](docs/experiment-1.md) still has two unexplained connection closes. That's where I'm picking up next.
-
-[Desktop guide](app/README.md) / [Contributing](CONTRIBUTING.md) / [Security](SECURITY.md)
+[Routing timings](docs/timing.md) · [Desktop guide](app/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

@@ -2,6 +2,8 @@
 
 Start in [the replay](../tools/demo.py). Put a breakpoint on `room.reserve()`. Each pass gives one participant permission to speak. Step over `room.deliver()` and see which question is still waiting.
 
+![Peers A and B exchange questions through MERIT. C receives only the approved task and returns one result. Stop cancels the open turn.](route.svg)
+
 | Where to look | What to check |
 | --- | --- |
 | [Turn routing](../app/live_dialogue.py) | Who has the next turn? What happens to an outstanding turn on Stop? |
@@ -11,6 +13,12 @@ Start in [the replay](../tools/demo.py). Put a breakpoint on `room.reserve()`. E
 | [Deliverables](../app/assignment_delivery.py) | What comes back for review? |
 | [Crash recovery](../app/test_crash_recovery.py) | What survives an interrupted run? |
 | [Windows observer](../app/experiments/win_trace.py) | Does Windows agree with the app's account of its traffic? |
+
+## Follow the evidence
+
+- [Open the desktop sample](replay.md) and step through all seven inputs.
+- [Trace the missing question](handoff.md) from a plausible screen to an incomplete prompt.
+- [Measure the router](timing.md) separately from inference.
 
 ## Three useful places to start
 

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 354" width="880" height="354" role="img" aria-labelledby="title desc">
+  <title id="title">How MERIT routes the seven-turn example</title>
+  <desc id="desc">The router passes questions and answers between peers A and B. Specialist C receives the approved task alone and returns one result. Stop cancels the outstanding turn.</desc>
+  <rect width="880" height="354" rx="14" fill="#101622"/>
+  <g font-family="Consolas, 'Liberation Mono', monospace" font-weight="bold" fill="#f4f7ff">
+    <g font-size="15" letter-spacing="1.6">
+      <text x="42" y="44" fill="#92aaff">MERIT / DISCUSSION REPLAY</text>
+      <text x="838" y="44" fill="#b3c2d4" text-anchor="end">02 ROUTING</text>
+    </g>
+    <path d="M42 66H838M42 278H838" stroke="#344259"/>
+    <g stroke="#819aff" fill="none" stroke-width="2.5">
+      <path d="M172 126H298M172 218H298"/>
+      <path d="M181 118l-9 8 9 8M289 118l9 8-9 8M181 210l-9 8 9 8M289 210l9 8-9 8"/>
+    </g>
+    <g font-size="25">
+      <text x="56" y="134">Peer A</text>
+      <text x="56" y="226">Peer B</text>
+    </g>
+    <rect x="316" y="94" width="208" height="156" rx="10" fill="#1b2743" stroke="#819aff" stroke-width="2"/>
+    <g text-anchor="middle">
+      <text x="420" y="134" font-size="27">Dialogue</text>
+      <g font-size="19" fill="#bdccff">
+        <text x="420" y="170">reserve()</text>
+        <text x="420" y="198">deliver()</text>
+        <text x="420" y="226">audit()</text>
+      </g>
+      <g fill="none" stroke="#83e3c8" stroke-width="2.5">
+        <path d="M542 146H686l-9-8M686 146l-9 8M686 198H542l9-8M542 198l9 8"/>
+      </g>
+      <g fill="#83e3c8" font-size="19">
+        <text x="614" y="129">Task only</text>
+        <text x="614" y="229">One result</text>
+      </g>
+      <text x="768" y="165" font-size="26">C</text>
+      <text x="768" y="196" font-size="18" fill="#bfccdd">Specialist</text>
+    </g>
+    <text x="42" y="323" font-size="20" fill="#bfccdd">Stop cancels the open turn. Late replies stay out.</text>
+  </g>
+</svg>
