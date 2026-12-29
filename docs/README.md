@@ -1,6 +1,8 @@
 # Follow a turn through MERIT
 
-Start in [the scripted routing test](../tools/demo.py). Put a breakpoint on `room.reserve()`. Each pass gives one participant permission to speak. Step over `room.deliver()` and see which question is still waiting.
+For the [three-way discussion](open-floor.md), start with the `Circle` class in [live_dialogue.py](../app/live_dialogue.py). Follow the proposal through the two votes in [the desktop tests](../app/test_live_dialogue.py).
+
+For a separate two-peer example, start in [the scripted routing test](../tools/demo.py). Put a breakpoint on `room.reserve()`. Each pass gives one participant permission to speak. Step over `room.deliver()` and see which question is still waiting.
 
 ![Peers A and B exchange questions through MERIT. C receives only the approved task and returns one result. Stop cancels the open turn.](route.svg)
 

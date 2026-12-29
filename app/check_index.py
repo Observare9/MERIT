@@ -36,9 +36,18 @@ FORBIDDEN = frozenset("""
 # before adding a pin. Keep the current SHA-256 first. Older pins at the same
 # path are accepted only when checking ancestry, never for a staged update.
 REVIEWED_MEDIA = {
+    "docs/open-floor.png": ("74668296a22ffea1bef2c128c9a6b69800eb0a75a842afa93b354db51abc9fd0",),
+    "docs/open-floor.mp4": ("041cd5137e19df882763a1f2427e711dfd6039ec9200e76582ba4aac7e86018d",),
     "docs/desktop.png": ("0872205a97b52a4e113ccd609a29b953ff1726e92983dfedb1effcad0620dadf", "de3dce3b9f152bd95f039233c34e615b5876cde6fb7cb860c5299bcda3851844",),
     "docs/discussion.gif": ("15157c5e1c4a2c8efd751dff250b79748eb25c751ef101e5fd9a73d108c572f3",),
 }
+
+
+def size_limit(name):
+    # Only the reviewed two-minute recording exceeds the source limit.
+    if name == "docs/open-floor.mp4":
+        return 3_072_405
+    return 1_999_999 if name in REVIEWED_MEDIA else 2_000_000
 
 
 def check_paths(entries):
@@ -64,16 +73,19 @@ def validate(name, mode, blob, permitted, *, historical=False):
     check_paths([(mode, name)])
     if name not in permitted or mode not in ("100644","100755"):
         raise ValueError("Unlisted path or unsupported mode")
-    if len(blob)>2_000_000:
+    if len(blob) > size_limit(name):
         raise ValueError("Oversized source")
     if KEY.search(blob) or re.search(rb"(?i)(?:-----BEGIN [A-Z ]*PRIVATE KEY|(?:\b(?:password|secret|api_key|token)\s*[:=]\s*['" + b'"]' + rb"[\w-]{16,})|[A-Z]:[\\/]Users[\\/][^\\/\s]+[\\/])", blob):
         raise ValueError("Review sensitive pattern privately")
     if name in REVIEWED_MEDIA:
         pins = REVIEWED_MEDIA[name]
         # Pin the entire payload, including metadata and any trailing bytes.
-        start, end = ((b"\x89PNG\r\n\x1a\n", b"\0\0\0\0IEND\xaeB\x60\x82")
-                      if name.endswith(".png") else (b"GIF89a", b";"))
-        if (mode != "100644" or len(blob) >= 2_000_000
+        start, end = {
+            ".png": (b"\x89PNG\r\n\x1a\n", b"\0\0\0\0IEND\xaeB\x60\x82"),
+            ".gif": (b"GIF89a", b";"),
+            ".mp4": (b"\0\0\0 ftypisom", b""),  # No fixed MP4 footer.
+        }[Path(name).suffix]
+        if (mode != "100644"
                 or not blob.startswith(start) or not blob.endswith(end)
                 or sha256(blob).hexdigest() not in (pins if historical else pins[:1])):
             raise ValueError("Media requires exact path, non-executable mode and reviewed bytes")
@@ -114,7 +126,7 @@ def main():
             proc.stdin.write(oid.encode()+b"\n")
             proc.stdin.flush()
             header=proc.stdout.readline().split()
-            if len(header)!=3 or header[:2]!=[oid.encode(), b"blob"] or int(header[2])>2_000_000:
+            if len(header)!=3 or header[:2]!=[oid.encode(), b"blob"] or int(header[2]) > size_limit(name):
                 raise ValueError("Resolve index conflicts first")
             blob=proc.stdout.read(int(header[2]))
             if len(blob)!=int(header[2]) or proc.stdout.read(1)!=b"\n":

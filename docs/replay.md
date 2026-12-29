@@ -2,6 +2,8 @@
 
 Gemini knew about the two unmatched closes. ChatGPT knew how many pairs the monitor had counted. I asked each to get the other half of the story. Here's the exchange as it came back, with the action labels moved into the headings.
 
+![Saved MERIT discussion. Gemini asks about coverage, ChatGPT asks what was missing, and the two propose checking each attempt separately.](desktop.png)
+
 **Gemini / ask / 9.7s**
 
 In this synthetic local monitoring exercise, do the paired totals you observe prove full coverage, and what evidence or discrepancies might still be missing from those totals?

@@ -17,6 +17,9 @@ class ReviewedMedia(unittest.TestCase):
         "docs/discussion.gif": b64decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="),
     }
 
+    fixtures["docs/open-floor.png"] = fixtures["docs/desktop.png"]
+    fixtures["docs/open-floor.mp4"] = b"\0\0\0 ftypisom" + bytes(32)
+
     def setUp(self):
         self.pins = check.check_index.REVIEWED_MEDIA
         self.assertEqual(self.pins.keys(), self.fixtures.keys())
@@ -38,6 +41,25 @@ class ReviewedMedia(unittest.TestCase):
                     validate(path, mode, data, {path})
             with self.assertRaises(ValueError):
                 validate(name, "100644", blob, set())
+
+    def test_only_the_pinned_movie_gets_extra_space(self):
+        movie = "docs/open-floor.mp4"
+        c = check.check_index
+        body = self.fixtures[movie].ljust(3_072_405, b"0")
+        self.pins[movie] = (sha256(body).hexdigest(),)
+        c.validate(movie, "100644", body, {movie})
+        for name, data in [(movie, body + b"x"), (movie, body[:-1] + b"x"),
+                           ("docs/other.mp4", body), ("notes.md", b"a" * 2_000_001)]:
+            with self.assertRaises(ValueError):
+                c.validate(name, "100644", data, {name})
+        oid = "b" * 40
+        with patch.object(check.preflight, "_git", return_value=(oid + " blob 3072405\n").encode()):
+            uses = {oid: {(movie, "100644")}}
+            with patch.object(check.preflight, "_contents", return_value=[(oid, body)]):
+                self.assertEqual(list(check.preflight._prior_contents(None, {}, [oid], uses)), [(oid, body)])
+            uses[oid].add(("notes.md", "100644"))
+            with self.assertRaises(ValueError):
+                list(check.preflight._prior_contents(None, {}, [oid], uses))
 
     def test_previous_pin_only_in_ancestry(self):
         for name, blob in self.fixtures.items():
@@ -94,6 +116,14 @@ class SourcePolicy(unittest.TestCase):
         for dest in ("../readme.md", "draft.md", "../../README.md", "file:///draft"):
             with self.assertRaises(ValueError):
                 check.links("docs/start.md", f"[go]({dest})", {"README.md"})
+
+    def test_movie_link_checks_both_the_still_and_the_video(self):
+        text = "[![Watch](docs/frame.png)](docs/clip.mp4?raw=true)"
+        names = {"docs/frame.png", "docs/clip.mp4"}
+        check.links("README.md", text, names)
+        for missing in names:
+            with self.assertRaises(ValueError):
+                check.links("README.md", text, names - {missing})
 
     def test_artifacts(self):
         for blob in (b"binary\x00", b"api_key = '"+b"x"*25+b"'", b"\xff", b"x"*2000001):

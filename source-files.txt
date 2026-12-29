@@ -308,6 +308,9 @@ docs/desktop.png
 docs/experiment-1.md
 docs/handoff.md
 docs/observation.svg
+docs/open-floor.md
+docs/open-floor.mp4
+docs/open-floor.png
 docs/replay.md
 docs/route.svg
 docs/timing.md

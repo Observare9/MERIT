@@ -1,4 +1,6 @@
 * text eol=lf
 *.cmd text eol=crlf
 docs/desktop.png binary
+docs/open-floor.png binary
+docs/open-floor.mp4 binary
 docs/discussion.gif binary

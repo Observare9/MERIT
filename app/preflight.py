@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import tempfile
 
-from check_index import REVIEWED_MEDIA, ROOT, check_paths, validate
+from check_index import REVIEWED_MEDIA, ROOT, check_paths, size_limit, validate
 from release_checks import KEY
 
 
@@ -143,7 +143,7 @@ def _history(root, env, head, entries):
     return prior
 
 
-def _prior_contents(root, env, ids):
+def _prior_contents(root, env, ids, uses=None):
     """Check historical object sizes before reading the contents into memory."""
     for start in range(0, len(ids), 256):
         batch = ids[start:start+256]
@@ -154,7 +154,8 @@ def _prior_contents(root, env, ids):
         for oid, row in zip(batch, sizes, strict=True):
             actual, kind, length = row.split()
             size = int(length)
-            if actual != oid or kind != "blob" or not 0 <= size <= 2_000_000:
+            limit = min(size_limit(name) for name, _ in uses[oid]) if uses else 2_000_000
+            if actual != oid or kind != "blob" or not 0 <= size <= limit:
                 raise ValueError("Unsupported historical object")
             if total+size > 8_000_000:
                 yield from _contents(root, env, revisions)
@@ -174,7 +175,7 @@ def _check_history(root, env, head, prior, permitted):
         validate("message.md", "100644", message, {"message.md"})
     icons = media = text = 0
     allowed = set(permitted) | RETIRED
-    for key, blob in _prior_contents(root, env, list(prior)):
+    for key, blob in _prior_contents(root, env, list(prior), prior):
         uses = prior[key]
         for name, mode in uses:
             if name in LEGACY:
@@ -207,7 +208,7 @@ def inspect_source(root, env):
             continue
         meta, name = record.decode().split("\t", 1)
         mode, kind, oid, size = meta.split()
-        if (kind != "blob" or mode not in ("100644", "100755") or int(size) > 2_000_000
+        if (kind != "blob" or mode not in ("100644", "100755") or int(size) > size_limit(name)
                 or not re.fullmatch(r"[A-Za-z0-9_./-]+", name)
                 or any(p.lower() in ("", ".", "..", ".git") or p.endswith(".") for p in name.split("/"))):
             raise ValueError("Unsupported Git entry")

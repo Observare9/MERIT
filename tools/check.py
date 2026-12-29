@@ -14,10 +14,11 @@ import preflight
 
 
 def links(path, text, files):
-    for dest in re.findall(r"\[[^]\n]*\]\(([^)\n]+)\)", text):
+    for dest in re.findall(r"\]\(([^)\n]+)\)", text):
         if dest.startswith(("https://", "#")):
             continue
-        target = posixpath.normpath(posixpath.join(posixpath.dirname(path), dest.split("#")[0]))
+        relative = dest.split("#")[0].removesuffix("?raw=true")
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(path), relative))
         if target not in files:
             raise ValueError(f"Broken or untracked link in {path} to {dest}")
 
