@@ -65,6 +65,37 @@ class GateChecks(unittest.TestCase):
         for after in (("3"*40, self.source[1]), (self.source[0], "4"*64)):
             self.assertEqual(self.grade(after=after), (2, "blocked"))
 
+    def snapshot_file(self, name, committed, checked_out):
+        with TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            item = root / name
+            item.parent.mkdir()
+            item.write_bytes(checked_out)
+            archive = root / "fixture.zip"
+            archive.write_bytes(b"fixed")
+            source = self.source[0], {name: committed}, {}
+            with patch.object(gate, "ROOT", root), \
+                    patch.object(gate.preflight, "inspect_source", return_value=source), \
+                    patch.object(gate.preflight, "_git", return_value=b""):
+                return gate.snapshot(archive, {})
+
+    def test_launcher_checkout_matches_git_attributes(self):
+        expected = self.source[0], gate.sha256(b"fixed").hexdigest()
+        for name in ("app/Install-MERIT.cmd", "app/Start-MERIT.cmd"):
+            with self.subTest(name=name):
+                self.assertEqual(self.snapshot_file(name, b"one\ntwo\n", b"one\r\ntwo\r\n"), expected)
+
+    def test_no_other_checkout_differences_allowed(self):
+        name = "app/Start-MERIT.cmd"
+        lf, crlf = b"one\ntwo\n", b"one\r\ntwo\r\n"
+        for path, source, checkout in [
+                (name, lf, lf), (name, lf, b"one\r\ntwo\n"), (name, lf, crlf[:-2]),
+                (name, lf, b"one\r\nedit\r\n"), (name, crlf, crlf),
+                (name, crlf, b"one\r\r\ntwo\r\r\n"), ("app/other.cmd", lf, crlf),
+                ("app/merit.py", lf, crlf), ("docs/desktop.png", lf, crlf)]:
+            with self.subTest(path=path, checkout=checkout), self.assertRaises(ValueError):
+                self.snapshot_file(path, source, checkout)
+
     def test_wrong_report_or_exit_status(self):
         for k, v in (("commit", "4"*40), ("status", "incomplete"), ("scope", "working_copy"),
                      ("scan_requested", False), ("version", 2)):

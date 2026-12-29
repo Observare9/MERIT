@@ -22,6 +22,7 @@ import preflight
 import release_rehearsal as rehearsal
 
 REQUIRED = frozenset(("source", "workflow", "history_patterns", "gitleaks", "trivy"))
+CRLF_LAUNCHERS = frozenset(("app/Install-MERIT.cmd", "app/Start-MERIT.cmd"))
 
 
 def snapshot(path, env):
@@ -30,7 +31,14 @@ def snapshot(path, env):
         raise ValueError("Clean checkout required")
     for name, blob in blobs.items():
         item = ROOT / name
-        if item.resolve() != item or item.read_bytes() != blob:
+        # Git stores LF and .gitattributes checks these two files out with CRLF.
+        # Construct the expected bytes without normalizing the observed file.
+        expected = blob
+        if name in CRLF_LAUNCHERS:
+            if b"\r" in blob:
+                raise ValueError("Expected LF in committed launcher")
+            expected = blob.replace(b"\n", b"\r\n")
+        if item.resolve() != item or item.read_bytes() != expected:
             raise ValueError("Checkout differs from commit")
     if not path.is_file() or path.stat().st_size > 64_000_000:
         raise ValueError("Missing or oversized package")
