@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict'),patchStats=require('./web/assignments.js');
+// Claude supplied the synthetic fixtures. Also exercise the exact local Git producer.
+const NL='\\ No newline at end of file';
+const file=(p,...body)=>['diff --git a/'+p+' b/'+p,'index 1111111..2222222 100644','--- a/'+p,'+++ b/'+p,...body,''].join('\n');
+const patch=(...files)=>'From '+'a'.repeat(40)+' Mon Sep 17 00:00:00 2001\nSubject: [PATCH] demo\n---\n\n'+files.join('');
+const one=(...body)=>patch(file('a.txt',...body));
+const ok=(raw,added,removed)=>assert.deepEqual(patchStats(raw),[{path:'a.txt',added,removed}]);
+const bad=raw=>assert.equal(patchStats(raw),null);
+const two=one('@@ -1,2 +1,3 @@',' a','+b',' c','@@ -10,2 +11,3 @@ fn',' j','+k',' l');
+const swap=['@@ -1 +1 @@','-a','+b'];
+ok(two,2,0);ok(two.replaceAll('\n','\r\n'),2,0);
+ok(one('@@ -5,0 +6 @@','+x'),1,0);ok(one('@@ -6 +5,0 @@','-x'),0,1);
+ok(one('@@ -1,2 +1,2 @@',' c','--- a/x','+++ b/x'),1,1);
+assert.deepEqual(patchStats(patch(file('b.txt',...swap),file('a.txt',...swap))),
+ ['b.txt','a.txt'].map(path=>({path,added:1,removed:1})));
+bad(one('@@ -1 +1,2 @@','-a','+b'));bad(one(...swap,'+c'));
+bad(two.replace('+11,3','+12,3'));ok(two+'\n\n',2,0);bad(two+'-- \n2.43.0\n');
+for(const p of ['./a.txt','src/../a.txt','src//a.txt','/a.txt','x y.txt','a.'])bad(patch(file(p,...swap)));
+bad(two.replace('b/a.txt','b/b.txt'));bad(patch(file('a.txt',...swap),file('A.txt',...swap)));
+ok(one('@@ -1 +1 @@','-a',NL,'+b',NL),1,1);
+bad(one('@@ -1,2 +1,2 @@',' a',NL,'-b','+c'));bad(one(...swap,NL,NL));
+bad(two.replace('100644','100755'));bad(two+'x'.repeat(2000000));bad(one('@@ -1 +1 @@',' a'));
+bad(patch(...Array.from('abcde',n=>file(n+'.txt',...swap))));
+const fs=require('node:fs');
+const js=fs.readFileSync('web/assignments.js','utf8');
+assert(!/innerHTML|insertAdjacentHTML|localStorage|sessionStorage|eval\(|fetch\(/.test(js));
+const html=fs.readFileSync('web/index.html','utf8');
+for(const [,k] of js.matchAll(/el\('([\w-]+)'\)/g))assert(html.includes('id="assign-'+k+'"'));
+console.log('Supervised patch summaries and presentation checks passed.');

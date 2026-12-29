@@ -1,0 +1,71 @@
+name: Verify MERIT
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  journal:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: "24.21.0"
+          package-manager-cache: false
+      - run: python -I -B ../tools/demo.py
+      - run: python -I -B ../tools/test_demo.py
+      - run: python -I -B ../tools/test_repository.py
+      - run: python -B check_index.py
+      - run: python -B build_icons.py
+      - run: python -I -B experiments/os_launch.py --check
+      - run: python -B release_checks.py --history
+      - run: python -I -B ../tools/check.py --history
+      - run: node build_health.js --check
+      - run: python -I -B experiments/assignment_checks.py
+      - run: python -I -B experiments/e1_safety_checks.py
+      - run: python -I -B experiments/discussion_chaos.py
+      - run: python -I -B experiments/desktop_safety_checks.py
+      - run: python -I -B experiments/os_lab_checks.py
+      - run: python -I -B experiments/recovery_checks.py
+      - run: python -I -B experiments/turn_checks.py
+      - run: python -I -B experiments/win_lab_checks.py
+      - run: python -I -B experiments/win_trace_checks.py
+      - run: python -I -B experiments/win_engine_checks.py
+      - run: python -I -B experiments/win_matrix_checks.py
+      - run: python -I -B experiments/flow_census_checks.py
+      - run: python -I -B experiments/onboard_checks.py
+      - run: python -I -B experiments/desktop_resume_checks.py
+      - run: python -I -B experiments/sentinel_checks.py
+      - run: python -I -B experiments/sentinel_field_checks.py
+      - run: python -I -B experiments/sentinel_link_checks.py
+      - run: python -I -B experiments/p2_checks.py
+      - run: python -I -B experiments/dialogue_checks.py
+      - run: python -I -B experiments/release_evidence_checks.py
+      - run: python -I -B experiments/calendar_replay_checks.py
+      - run: python -I -B experiments/supervised_checks.py
+      - run: python -I -B experiments/discussion_gate_check.py --check
+      - run: npx --yes --package typescript@5.9.3 tsc --noEmit --strict --lib es2022,dom --target es2022 web/health.ts
+      - run: python -B verify_release.py MERIT-verified.zip
+      - run: python -I -B experiments/release_rehearsal.py --archive MERIT-verified.zip
+      - run: python -B soak_merit.py --seconds 60
+      - name: Run the sensor replay
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /EHsc /W4 /WX /O2 sentinel\test_window.cpp || exit /b 1
+          test_window.exe || exit /b 1
+          cl /nologo /std:c++17 /EHsc /W4 /WX /O2 /Fe:merit_sensor_replay.exe sentinel\replay.cpp || exit /b 1
+          python -B replay_sensor.py

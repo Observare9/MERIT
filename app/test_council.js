@@ -1,0 +1,147 @@
+'use strict';
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const nodes={},$=id=>nodes[id];
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {resolve,promise}};
+let root, calls=[],reads=[],queue=[],run='room';
+function modal(){
+ if(root)root.isConnected=false;
+ root=nodes['dc-root']={isConnected:true,querySelectorAll:()=>Object.values(nodes).filter(n=>n!==root),
+   set innerHTML(text){
+      this.html=text;
+      for(const id of Object.keys(nodes))if(id!=='dc-root')delete nodes[id];
+      for(const match of text.matchAll(/id="(dc-[^"]+)"/g))nodes[match[1]]={focus(){this.focused=true}};
+   }};
+}
+const lifecycle={};
+const page={window:{addEventListener:(name,fn)=>lifecycle[name]=fn},modal,dialog:{open:true,close(){this.open=false}},state:{desktop:true,epoch:'epoch'},current:{epoch:'epoch'},
+ guard:f=>f,$,rid:()=>run,esc:s=>String(s).replaceAll('<','&lt;'),
+ api:(path,data)=>{
+   if(path==='council'){reads.push(data);return Promise.resolve(queue.shift())}
+   assert.equal(path,'consult');
+   const pending=deferred();
+   calls.push({data,...pending});return pending.promise;
+ }};
+vm.runInNewContext(fs.readFileSync('web/council.js','utf8'),page);
+const {open,body,summary}=page.window.MeritCouncil;
+const people=[1,2,3].map(i=>({name:'Model '+i,model:'mock',provider:'p'+i,native:i===3}));
+const jobs=people.map((p,i)=>({provider:p.provider,seat:i+1,text:'<packet>'}));
+const ready={run,id:'id',epoch:'epoch',status:'ready',version:0,question:'<script>',people,jobs,
+ stages:[{title:'Reviews',slots:people.map(()=>({state:'unsent'}))}]};
+const stopped={...ready,status:'stopped',version:4,jobs:[]};
+async function test(){
+ const intro=body({...ready,id:null});
+ for(const p of people)assert.ok(intro.includes(p.name));
+ assert.match(intro,/all earlier rounds.*9 calls.*3 optional challenges.*Approve each round.*Plan limits and agent permissions/);
+ assert.match(body(ready),/Stop blocks new sends.*Submitted calls continue/);
+ assert.doesNotMatch(body(stopped),/Stop blocks new sends/);
+ assert.match(summary({...ready,status:'complete',counts:{APPROVE:1,REVISE:1,ABSTAIN:1}}),/No majority/);
+ assert.doesNotMatch(body(ready),/<script>|<packet>/);
+ assert.doesNotMatch(body(stopped),/dc-send/);
+ queue.push({...ready,id:null},ready,stopped);
+ await open();
+ $('dc-question').value='Test';
+ await $('dc-create').onclick();
+ assert.equal(calls.length,0);
+ assert.equal(reads[1].op,'create');
+ await assert.rejects($('dc-send').onclick(),/native/);
+ assert.equal(calls.length,0);
+ $('dc-allow-3').checked=true;
+ const work=$('dc-send').onclick();
+ assert.equal($('dc-allow-3').checked,false);
+ assert.ok($('dc-allow-3').disabled);
+ assert.equal($('dc-slot-1').textContent,'In progress');
+ assert.match($('dc-summary').textContent,/0 \/ 3/);
+ await $('dc-send').onclick();
+ assert.equal(calls.length,3);
+ assert.equal(calls[2].data.native_consent,true);
+ assert.equal(calls[0].data.native_consent,undefined);
+ calls[2].resolve({});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal($('dc-slot-3').textContent,'Checking receipt');
+ assert.match($('dc-summary').textContent,/1 \/ 3/);
+ assert.equal($('dc-slot-2').textContent,'In progress');
+ await $('dc-stop').onclick();
+ const frozen=root.html;
+ assert.match(frozen,/Stopped/);
+ calls[1].resolve({});calls[0].resolve({});await work;
+ assert.equal(root.html,frozen);
+ assert.equal(reads.length,3);
+ queue.push(ready,{...ready,version:1,jobs:jobs.map(j=>({...j,text:'Updated preview'}))});
+ await open();
+ $('dc-allow-3').checked=true;
+ await $('dc-refresh').onclick();
+ assert.match(root.html,/role="alert".*cleared agent permissions/);
+ assert.match(root.html,/Updated preview/);
+ assert.equal($('dc-allow-3').checked,false);
+ assert.ok($('dc-refresh').focused);
+ await assert.rejects($('dc-send').onclick(),/native/);
+ assert.equal(calls.length,3);
+ queue.push({...stopped,version:6},ready);
+ await open();
+ await $('dc-refresh').onclick();
+ assert.match(root.html,/Review changed/);
+ assert.ok(!$('dc-send'));
+ queue.push(ready,stopped);
+ await open();
+ $('dc-allow-3').checked=true;
+ const previous=$('dc-send').onclick();
+ await open();
+ for(const item of calls.slice(3))item.resolve({});
+ await previous;
+ assert.match(root.html,/Stopped/);
+ const late=deferred();
+ queue.push(late.promise);
+ const stale=open();run='another';late.resolve(ready);await stale;
+ assert.ok(!$('dc-send'));
+ run='room';queue.push(ready);await open();
+ assert.equal($('dc-allow-3').checked,false);
+ $('dc-allow-3').checked=true;
+ root.remove=()=>{root.isConnected=false};
+ lifecycle.pageshow({persisted:true});
+ assert.equal(page.dialog.open,false);
+ assert.equal(root.isConnected,false);
+ page.dialog.open=true;
+ const initialCalls=calls.length;
+ const vote={...ready,version:18,status:'complete',counts:{APPROVE:2,REVISE:1,ABSTAIN:0},
+   stages:[{title:'Final votes',slots:people.map((p,i)=>({state:'valid',seq:i+1,text:'<vote>'+i}))}],
+   evidence:'base',split:true,can_challenge:true,can_record:true,jobs:[]};
+ const follow={...vote,version:19,original:'base',evidence:'changed',challenge:'ready',can_challenge:false,can_record:false,jobs};
+ const ended={...follow,challenge:'closed',version:20,jobs:[],can_record:true,evidence:'closed'};
+ assert.match(body({...ended,can_record:false}),/Reconnect/);
+ queue.push(vote,follow,ended);
+ await open();
+ assert.match(root.html,/Reviewers disagree/);
+ await $('dc-challenge').onclick();
+ assert.equal(reads.at(-1).evidence,'base');
+ assert.equal(reads.at(-1).op,'challenge');
+ assert.equal(calls.length,initialCalls);
+ const stop=$('dc-finish').onclick;
+ await Promise.all([stop(),stop()]);
+ assert.equal(reads.filter(r=>r.op==='close_challenge').length,1);
+ assert.equal(reads.at(-1).evidence,'base');
+ assert.match(root.html,/Follow-up closed/);
+ $('dc-reason').value='Review costs';
+ $('dc-outcome').value='defer';
+ $('dc-citation').value='2';
+ $('dc-preview').onclick();
+ assert.match($('dc-note').textContent,/<vote>1/);
+ assert.ok($('dc-edit').focused);
+ assert.throws(()=>$('dc-record').onclick(),/excluded/);
+ $('dc-exclude').checked=true;
+ $('dc-citation').value='3';
+ assert.throws(()=>$('dc-record').onclick(),/changed selection/);
+ assert.equal($('dc-exclude').checked,false);
+ $('dc-preview').onclick();
+ $('dc-exclude').checked=true;
+ queue.push({...ended,version:21,can_record:false,decision:{outcome:'defer',reason:'<unsafe>',citation:3,recorded:'today'}});
+ const submit=$('dc-record').onclick;
+ await Promise.all([submit(),submit()]);
+ assert.equal(reads.filter(r=>r.op==='record').length,1);
+ assert.equal(reads.at(-1).citation,3);
+ assert.equal(reads.at(-1).evidence,'closed');
+ assert.doesNotMatch(root.html,/<unsafe>|dc-send|id="dc-record"/);
+ assert.match(root.html,/&lt;unsafe>/);
+ assert.equal(calls.length,initialCalls);
+ console.log('Decision review UI passed: preview, consent, duplicate, stop, reload, stale room, split vote.');
+}
+test().catch(e=>{console.error(e);process.exitCode=1});

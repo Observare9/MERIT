@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>MERIT</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+<!--fleet-start-->
+<link rel="stylesheet" href="/fleet.css">
+<script defer src="/fleet.js"></script>
+<link rel="stylesheet" href="/picker.css">
+<link rel="stylesheet" href="/team.css">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<script defer src="/picker.js"></script>
+<script defer src="/artifacts.js"></script>
+<link rel="stylesheet" href="/browse.css">
+<script defer src="/live_surface.js"></script>
+<script defer src="/screen_view.js"></script>
+<script defer src="/browse.js"></script>
+<script defer src="/page_action.js"></script>
+<script defer src="/team.js"></script>
+<script defer src="/health.js"></script>
+<script defer src="/memory.js"></script>
+<script defer src="/council.js"></script>
+<script defer src="/discussion.js"></script>
+<link rel="stylesheet" href="/assignments.css">
+<script defer src="/assignments.js"></script>
+<!--fleet-end-->
+</head><body>
+<svg aria-hidden="true" width="0" height="0" class="sr" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 7V5a1 1 0 0 1 1-1h7l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Z"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 19a2 2 0 0 1 2-2h13M9 3v8l2-2 2 2V3"/></symbol>
+  <symbol id="diamond" viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12ZM8.5 12l2.4 2.5 4.7-5"/></symbol>
+  <symbol id="memo" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-5 4v-4H3ZM7 9h10M7 13h6"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></symbol>
+  <symbol id="branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M6 7.5v9M18 8.5c0 6.5-12 1-12 8"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2"/><circle cx="14" cy="17" r="2"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-12 8.5L3 22l1.5-6A9 9 0 1 1 21 12Z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/></symbol>
+  <symbol id="mark" viewBox="0 0 36 32"><path fill="currentColor" stroke="none" d="M1 27 10 5h5L7 27ZM10 27l9-22h5l-9 22ZM19 27l9-22h2l6 22h-5l-2-9-4 9Z"/></symbol>
+</svg>
+<div id="veil" hidden></div>
+<aside id="sidebar" aria-label="Workspace">
+ <header><strong><svg class="icon"><use href="#mark"/></svg>MERIT</strong>
+ <button class="icon-btn" id="hide-nav" title="Hide sidebar" aria-label="Hide sidebar"><svg class="icon"><use href="#menu"/></svg></button></header>
+ <div class="navlinks">
+ <button id="new-run"><svg class="icon"><use href="#plus"/></svg>New chat</button>
+ <!--fleet-start--><button id="instant-team" hidden><svg class="icon"><use href="#branch"/></svg>Team chat</button><!--fleet-end-->
+ <button id="search"><svg class="icon"><use href="#find"/></svg>Search <kbd id="shortcut">Ctrl K</kbd></button>
+ <button id="library"><svg class="icon"><use href="#book"/></svg>Library <span id="docs"></span></button>
+ <!--fleet-start-->
+ <button id="archive"><svg class="icon"><use href="#folder"/></svg>Private archive</button>
+ <!--fleet-end-->
+ <button id="skills"><svg class="icon"><use href="#star"/></svg>Skills</button>
+ </div>
+ <div class="group-title">Recent chats</div><nav id="runs" aria-label="Recent chats"></nav>
+ <div class="foot"><button id="settings"><svg class="icon"><use href="#tune"/></svg>Settings</button><div id="connection" role="status">Connecting…</div></div>
+</aside>
+<main>
+ <header id="bar">
+ <button id="show-nav" class="icon-btn" aria-label="Show sidebar"><svg class="icon"><use href="#menu"/></svg></button>
+ <button id="project" title="Workspace settings">MERIT</button><span class="divider">/</span><button id="title">New chat</button>
+ <div class="grow"></div>
+ <!--fleet-start-->
+ <button id="voice-open" aria-label="Voice room" title="Voice room"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
+ <!--fleet-end-->
+ <button id="theme" class="icon-btn" title="Appearance" aria-label="Appearance"><svg class="icon"><use href="#tune"/></svg></button>
+ <button id="more" title="Chat actions" aria-label="Chat actions" class="icon-btn">•••</button>
+ </header>
+ <div id="trouble" role="alert" hidden></div>
+ <!--fleet-start-->
+ <div id="check-bar" hidden><button id="check-view" type="button">Model tests</button><button id="check-halt" type="button">Stop queued tests</button></div>
+ <!--fleet-end-->
+ <div id="surface">
+ <section id="home">
+ <svg class="emblem" viewBox="0 0 36 32" aria-hidden="true"><use href="#mark"/></svg>
+ <h1>What are we working on?</h1>
+ </section>
+ <!--fleet-start-->
+ <!--fleet-end-->
+ <div id="transcript" hidden><div class="content"><div id="filters"></div><div id="timeline"></div><!--fleet-start--><div id="route-progress" role="status" hidden></div><!--fleet-end--></div></div>
+ <div id="compose-area" class="content">
+ <!--fleet-start--><div id="talk-bar" hidden></div><!--fleet-end-->
+ <!--fleet-start-->
+ <button type="button" id="discuss-open" hidden>Live discussion</button>
+ <button id="assign-open" type="button" hidden>Assignments</button>
+ <dialog id="assign-panel" aria-labelledby="assign-title">
+  <div class="discussion-head"><h2 id="assign-title">Supervised assignments</h2><button type="button" id="assign-close">Close</button></div>
+  <p>Only selected text goes into the brief. MERIT saves local copies and receipts. Choose manual transfer or a supervised connection. Review every plan and patch. Changes stay local.</p>
+  <div id="assign-tools"><button id="assign-new" type="button">New assignment</button><button id="assign-sample" type="button">Try a sample</button><select id="assign-runs" aria-label="Recent assignments"></select></div>
+  <div id="assign-status" role="status"></div>
+  <div id="assign-body"></div>
+  <div class="discussion-head"><button id="assign-stop" type="button" hidden>Stop assignment</button><button id="assign-refresh" type="button" hidden>Refresh status</button></div>
+ </dialog>
+ <dialog id="discuss-panel" aria-labelledby="discuss-title">
+  <div class="discussion-head"><h2 id="discuss-title">Live discussion</h2><button type="button" id="discuss-close">Close</button></div>
+  <form id="discuss-plan">
+   <p id="discuss-preview" role="status"></p>
+   <div class="discussion-head">
+    <button type="button" id="discuss-swap">Swap opening speaker</button>
+    <button type="button" id="discuss-example">Try a scheduling puzzle</button>
+   </div>
+   <p id="discuss-test" hidden></p>
+   <label>Shared question<textarea id="discuss-goal" maxlength="1200" rows="2" required></textarea></label>
+   <div class="discussion-pair">
+    <label>Opens and wraps up<select id="discuss-A" required></select><textarea id="discuss-a" aria-label="Opening assignment" placeholder="What should this participant do?" maxlength="1200" required></textarea></label>
+    <label>Discussion partner<select id="discuss-B" required></select><textarea id="discuss-b" aria-label="Partner assignment" placeholder="What should this participant do?" maxlength="1200" required></textarea></label>
+   </div>
+   <label>Optional specialist · checked connections only<select id="discuss-C"></select></label>
+   <p id="discuss-route" role="status"></p>
+   <label id="discuss-extra" hidden>Only this text goes to the specialist, once at most. Both peers can see the task and reply.<textarea id="discuss-task" maxlength="1200" placeholder="Ask for a short, one-line answer under 400 characters."></textarea></label>
+   <label><span><input id="discuss-followup" type="checkbox"> Require the second peer to ask a follow-up before answering. Either peer can still stop.</span></label>
+   <label id="discuss-auto-row" hidden><span><input id="discuss-auto" type="checkbox"> Send this task once after the opening question. Both peers get the result before they continue.</span></label>
+   <p>Peers can ask each other follow-ups. MERIT saves turns here and sends no attachments or earlier chats. A peer can repeat its own instructions. Use non-sensitive text.</p>
+   <p>Peers use regular local or subscription connections and may retain history and permissions. A specialist needs an isolation check in Connections. Unchecked workers cannot receive tasks.</p>
+   <label id="discuss-notice" hidden><span><input id="discuss-native" type="checkbox"> I approve the selected native clients and their permissions for this discussion.</span></label>
+   <div class="discussion-head"><label>Call limit<select id="discuss-limit"><option>5</option><option selected>8</option><option>9</option></select></label>
+   <button type="submit" class="primary">Start discussion</button></div>
+  </form>
+  <div id="discuss-progress" hidden>
+   <progress id="discuss-meter" aria-label="Calls used"></progress>
+   <span id="discuss-waiting"></span>
+  </div>
+  <ol id="discuss-feed" aria-live="polite"></ol>
+  <button type="button" id="discuss-copy" hidden>Copy proposed answer</button>
+  <div class="discussion-head"><div id="discuss-status" role="status"></div><button type="button" id="discuss-stop" hidden>Stop</button></div>
+ </dialog>
+ <!--fleet-end-->
+ <div id="attachments"></div>
+ <form id="composer">
+ <textarea id="message" rows="2" maxlength="3200" aria-label="Message" placeholder="Ask a question or write a note…"></textarea>
+ <div class="row controls"><button type="button" id="attach" class="icon-btn" title="Add context" aria-label="Add context"><svg class="icon"><use href="#plus"/></svg></button>
+ <select id="destination" aria-label="Choose a model or action"><option>Loading…</option></select>
+ <!--fleet-start-->
+ <button type="button" id="compose-skill" aria-label="Choose a skill" title="Choose a skill" hidden><svg class="icon"><use href="#star"/></svg></button>
+ <!--fleet-end-->
+ <button id="mode" type="button">Options</button><div class="grow"></div>
+ <button id="go" aria-label="Continue" title="Continue" disabled><svg class="icon"><use href="#up"/></svg></button>
+ </div></form>
+ <div id="hint"></div>
+ <div id="quick"><!--fleet-start--><button id="start-team"><svg class="icon"><use href="#branch"/></svg>Build a team</button><button id="make-chart"><svg class="icon" viewBox="0 0 24 24"><path d="M4 3v17h17M9 15V9m5 6V4m5 11v-4"/></svg>Chart data</button><!--fleet-end--><button id="start-note"><svg class="icon"><use href="#memo"/></svg>Save a note</button>
+ <button id="start-lookup"><svg class="icon"><use href="#book"/></svg>Search library</button>
+ <button id="start-github"><svg class="icon"><use href="#branch"/></svg>Review GitHub</button>
+ <button id="start-brief"><svg class="icon"><use href="#arrow"/></svg>Prepare a brief</button></div>
+ </div></div>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form id="form" autocomplete="off">
+    <header class="row between">
+      <h2 id="dialog-title"></h2>
+      <button class="icon-btn" type="button" id="cancel" aria-label="Close dialog"><svg class="icon"><use href="#close"/></svg></button>
+    </header>
+    <div id="fields"></div>
+    <p role="alert" class="error" id="form-error" hidden></p>
+    <footer><button class="btn" type="button" id="back">Cancel</button><button class="btn primary" id="submit" type="submit"></button></footer>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,339 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "MERIT · Fast checks",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "-m",
+        "unittest",
+        "-q",
+        "test_council",
+        "test_operations",
+        "test_budget",
+        "test_memory_reader"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "MERIT · All Python tests",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "-m",
+        "unittest",
+        "-q"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT · Check Git index",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "check_index.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT · Scan local history",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "release_checks.py",
+        "--history"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT · Review demo (simulated)",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "review_demo.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT · Review UI checks",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "test_council.js"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT · 130 recovery cases",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "test_review_recovery.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT · Stress test",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "soak_merit.py",
+        "--seconds",
+        "120",
+        "--speed",
+        "50"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT · Release verification",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "verify_release.py",
+        "${input:archive}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Build desktop icons",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "build_icons.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Replay delivery evidence",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "replay_lab.py",
+        "--demo"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Compare synthetic strategies",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "colosseum.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Rehearse journal upgrade on a copy",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "verify_upgrade.py",
+        "data/MERIT.db"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Test sensor recovery",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "-m",
+        "unittest",
+        "-q",
+        "test_receiver",
+        "test_sensor_crash"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Test demo server",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "-m",
+        "unittest",
+        "-q",
+        "test_demo_http"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Check provider availability",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "provider_check.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Report release prerequisites",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "preflight.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Prepare a blind comparison",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "evaluation.py",
+        "prompt"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Benchmark pinned excerpts",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "benchmark.py",
+        "--samples",
+        "50",
+        "--rooms",
+        "32",
+        "--pins",
+        "6"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Replay synthetic telemetry",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "-m",
+        "sentinel.telemetry",
+        "--demo"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Show task worktrees",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "workspaces.py",
+        "status"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MERIT - Verify decisions and recovery",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "-m",
+        "unittest",
+        "-q",
+        "test_integration",
+        "test_decisions"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "archive",
+      "type": "promptString",
+      "description": "New ZIP path. Existing files are never replaced.",
+      "default": "MERIT-review.zip"
+    }
+  ]
+}
