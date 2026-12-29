@@ -159,5 +159,50 @@ for(const text of ['Mira, plan. Rio, review. Anna, do it.','Mira, plan. Bob, rev
 context.attached=[{id:3}];context.message.value='Mira, plan. Rio, review.';context.notice='';await context.submitMessage();
 assert.match(context.notice,/references/);
 console.log('Composer passed',n,'addressed drafts and 7 stopped drafts. No provider dispatch.');
+// A prepared room takes exactly one question from this same composer.
+ context.document.createElement=()=>Object.assign(field(),{setAttribute(){}});
+ const calls=[],chat=context.window.MeritInChat;
+ const node=id=>nodes[id]??=(Object.assign(field(),{
+  setAttribute(){},classList:{toggle(){}},before(n){for(const kid of n.children)nodes[kid.id]=kid},
+  querySelector:()=>null,querySelectorAll:()=>[]
+ }));
+ const turns=new Map([[7,{prompt:{body:'<task>'},parts:[{providerId:'p0'}],body:'FINAL: <reply>'}]]);
+ const index={turns};
+ let release;
+ Object.assign(context,{$:node,structuredClone,attached:[],tab:'all',drafts:new Map(),
+  txt(){},resize:()=>chat.controls(),entries:()=>chat.render(index),date:()=>'',esc:s=>s.replaceAll('<','&lt;'),
+  api:async(path,data)=>{
+   assert.equal(path,'discussion');calls.push(data);
+   if(data.op==='start')return {id:'one',speaker:'A',state:'active',calls:0};
+   if(data.op==='stop')return {};
+   await new Promise(resolve=>{release=resolve});
+   return {seq:7,state:'candidate',waiting:[],message:{speaker:'A',kind:'FINAL',text:'<reply>'}};
+  },readChat:async()=>({room,events:[7],epoch:1})});
+ context.window.MeritChat={collect:()=>index,mark:()=>'',follow(){}};
+ context.message.focus=()=>{};context.current.events=[];
+ context.state.isolated_text={p2:'native'};
+ context.roomProviders=()=>people.slice(0,3);
+ const plan={seats:['p0','p1','p2'],efforts:Array(3).fill('default'),a:'one',b:'two',task:'fixed',
+  limit:8,assign_on_open:true,require_followup:true,native:true};
+ assert.throws(()=>chat.configure(1,{...plan,native:false}));
+ chat.configure(1,plan);
+ plan.task='changed';
+ context.message.value='Question <one>';
+ await context.submitMessage(true);
+ context.attached=[{id:3}];await context.submitMessage();
+ assert.equal(calls.length,0);
+ context.attached=[];
+ const submitted=context.submitMessage();await new Promise(setImmediate);
+ assert.equal(calls[0].goal,'Question <one>');assert.equal(calls[0].task,'fixed');
+ context.message.value='duplicate';await context.submitMessage();
+ assert.deepEqual(calls.map(c=>c.op),['start','step']);
+ release();await submitted;
+ assert.equal(chat.phase(),'done');
+ const view=node('timeline').innerHTML;
+ assert.match(view,/Question &lt;one>/);assert.match(view,/&lt;reply>/);assert.match(view,/&lt;task>/);
+ assert.doesNotMatch(view,/<reply>|<task>/);
+ turns.get(7).body='FINAL: different';assert.equal(chat.render(index),false);
+ await context.submitMessage();assert.equal(calls.length,2);
+ console.log('Prepared chat passed. Typed question, fixed task, repeat send, saved text and markup.');
 })().catch(e=>{console.error(e);process.exitCode=1})
 }

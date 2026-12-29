@@ -1046,6 +1046,7 @@
   if($('filters').innerHTML!==filters)$('filters').innerHTML=filters;
   if($('m-handoff'))$('m-handoff').onclick=()=>{if(!responding)window.MeritTeam.handoffs()};
   if(window.MeritCouncil&&$('m-council'))$('m-council').onclick=guard(()=>window.MeritCouncil.open());
+  if(window.MeritInChat?.render(index))return;
   const list=events.filter(e=>tab==='all'?(e.client!=='Receipt'||!e.body.startsWith('Response #')):tab==='checkpoint'?e.kind==='checkpoint':e.client==='Receipt');
   const html=[];
   const audience=JSON.stringify([rid(),!!state.phone,roomProviders().map(p=>[p.id,p.name,p.provider,p.access])]);

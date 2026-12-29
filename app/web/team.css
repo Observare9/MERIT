@@ -233,3 +233,19 @@ details[open]>.mw-head::before{transform:rotate(45deg)}
  .step-count{white-space:nowrap}
 }
 @media(forced-colors:active){.talk-live li[data-phase=Working]{outline:1px solid Highlight;outline-offset:-1px}}
+
+#inline-bar{display:flex;align-items:center;gap:12px;padding:8px 4px 12px;color:var(--muted);font-size:.88em}
+#inline-bar[hidden],#inline-stop[hidden],.in-discussion :is(#talk-bar,#discuss-open,#assign-open,#mp-trigger,#mode,#attach,#compose-skill,#destination){display:none!important}
+#inline-bar summary,.inline-prompt summary{cursor:pointer;width:fit-content}
+#inline-bar details[open]{max-height:24vh;overflow:auto;line-height:1.45;flex:1}
+#inline-bar details[open] p{margin:8px 0}
+#inline-state{margin-left:auto}
+#inline-stop{padding:4px 12px;color:var(--ink);border:1px solid var(--line);border-radius:14px}
+#inline-bar #elapsed{font-variant-numeric:tabular-nums}
+.in-discussion #composer .controls{flex:none;margin:0}
+.in-discussion #composer{display:flex;align-items:center;gap:12px}
+.in-discussion #composer #message{flex:1;min-width:0}
+#timeline .inline-prompt{font-size:.81em;color:var(--muted);margin-top:6px}
+#timeline .inline-prompt .quoted{font-size:1em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#timeline article:has(.inline-prompt){padding:11px 0}
+#timeline article:has(.inline-prompt) p.text{margin:6px 0;line-height:1.48}

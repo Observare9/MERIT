@@ -860,6 +860,7 @@ function resize(){
   $('hint').append(cancel);
  }
  $('start-github').hidden=travel;
+ window.MeritInChat?.controls();
 }
 function resetAudience(value){
  if(destination.value!==value && attached.length && !['brief','pair','hermes'].includes(value)){
@@ -1115,6 +1116,7 @@ async function submitMessage(previewOnce=false){
  const question=message.value.trim();
  if(!question||isPreparing()||responding||!state||dialog.open)return;
  if(window.MeritWork?.busy(rid())&&!window.MeritTalk?.canFollow(question))return notify('Your draft is here. Choose an available teammate or wait for this round.');
+ if(window.MeritInChat?.here())return window.MeritInChat.send(question,previewOnce);
  const k=destination.value,room=rid();
  if(!travel&&(k==='team'||k.startsWith('ask:'))&&!window.MeritWork?.busy(room)&&
     window.MeritDiscussion?.offer?.(question,!!(attached.length||libraryOn||activeSkill)))return;

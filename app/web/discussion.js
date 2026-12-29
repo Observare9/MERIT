@@ -242,3 +242,143 @@
  window.MeritDiscussion={sync,offer,splitDraft};
  if(state&&current)sync(current.room,roomProviders());
 })();
+
+// Single-use, explicitly prepared discussion in an empty selected room.
+// No command parsing. The ordinary composer supplies the question; server checks the plan.
+(()=>{
+ let room=null;
+ const here=()=>room&&room.id===rid();
+ function check(r){
+  const members=roomProviders();
+  if(!here()||r!==room||!state.desktop||state.phone||state.epoch!==r.epoch||
+     current.room?.mode!=='selected'||members.length!==r.seats.length||
+     r.seats.some((p,i)=>!members.some(x=>x.id===p.id&&x.model===p.model&&x.access===p.access)||
+       effortFor(p.id)!==r.plan.efforts[i])||
+     (r.seats[2]&&!state.isolated_text?.[r.seats[2].id]))throw Error('Discussion setup changed. No further sends.');
+ }
+ function configure(id,plan){
+  if(room||rid()!==id||current.events.length||destination.value!=='team'||!state.desktop||state.phone||
+     current.room?.mode!=='selected'||plan.seats.length!==3||new Set(plan.seats).size!==3||
+     !plan.native||plan.limit>9||plan.limit<6||!plan.assign_on_open||!plan.require_followup)
+    throw Error('Expected a fresh, approved three-person room.');
+  const seats=plan.seats.map(id=>roomProviders().find(p=>p.id===id));
+  if(seats.some(p=>!p||!['plan','agent','local'].includes(p.access)||p.provider==='hermes')||
+     seats[2].access==='agent'||!state.isolated_text?.[seats[2].id])throw Error('Unavailable participant.');
+  room={id,plan:structuredClone(plan),seats,epoch:state.epoch,rows:[],phase:'ready',status:'',question:''};
+  check(room);
+  const line=document.createElement('div');
+  line.id='inline-bar';
+  const notes=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent='Case notes';
+  notes.append(summary);
+  for(const [i,k] of ['a','b','task'].entries()){
+   const item=document.createElement('p');
+   item.textContent=seats[i].name+' · '+plan[k];
+   notes.append(item);
+  }
+  const notice=document.createElement('span');
+  notice.id='inline-state';notice.setAttribute('role','status');
+  const stop=document.createElement('button');
+  stop.type='button';stop.id='inline-stop';stop.textContent='Stop';stop.onclick=cancel;
+  line.append(notes,notice,stop);
+  $('composer').before(line);
+  room.notes=notes;
+  entries();resize();message.focus();
+ }
+ function controls(){
+  const on=!!here();
+  if(!room)return;
+  $('compose-area').classList.toggle('in-discussion',on);
+  $('inline-bar').hidden=!on;
+  message.readOnly=on&&room.phase!=='ready';
+  if(!on)return;
+  const live=room.phase==='live';
+  $('inline-state').textContent=room.status||room.seats.map(x=>x.name).join(' · ');
+  $('inline-stop').hidden=!live;
+  message.placeholder=live?'Discussion in progress':room.phase==='ready'?'Ask your team…':'Discussion closed';
+  const go=$('go');
+  go.disabled=room.phase!=='ready'||!message.value.trim()||message.value.length>420;
+  go.title='Send to discussion';go.setAttribute('aria-label',go.title);
+  txt('hint',room.phase==='ready'?'One discussion · Up to '+room.plan.limit+' calls · No attachments':
+      live?'Only the approved task goes to the specialist.':'');
+ }
+ function render(index){
+  if(!here()||tab!=='all')return false;
+  const r=room,root=$('timeline'),html=[];
+  if(!r.question)return false;
+  html.push('<article class="user"><p class="text" dir="auto">'+esc(r.question)+'</p></article>');
+  for(const {message:m,seq} of r.rows){
+   const t=index.turns.get(seq),person=r.seats['ABC'.indexOf(m.speaker)];
+   if(!t||!t.prompt||t.parts[0].providerId!==person?.id)return false;
+   const raw=t.body.trim();
+   if(m.speaker==='C'?raw!==m.text:!raw.startsWith(m.kind+':')||raw.slice(m.kind.length+1).trim()!==m.text)return false;
+   const next=r.seats['ABC'.indexOf(m.recipient)]?.name;
+   const label=m.kind==='FINAL'?'Final answer':m.kind==='PASS'?'Unresolved':next?'to '+next:'to both';
+   const stamp='entry-'+seq;
+   html.push('<article class="m-answer" id="'+stamp+'"><div class="row m-head">'+window.MeritChat.mark(person)+
+     '<h3>'+esc(person.name)+'</h3><small>'+esc(label)+'</small><time>'+esc(date(t.parts[0].created,true))+'</time></div>'+
+     '<p class="text" dir="auto">'+esc(m.text)+'</p><details class="inline-prompt"'+
+     ($(stamp)?.querySelector('details[open]')?' open':'')+'><summary>Prompt</summary><pre class="quoted">'+
+     esc(t.prompt.body)+'</pre></details></article>');
+  }
+  const fragment=html.join('');
+  if(root.dataset.presented!==String(r.rows.length)||!root.querySelector('.user')||
+     root.querySelectorAll('.inline-prompt').length!==r.rows.length)root.innerHTML=fragment;
+  root.dataset.presented=String(r.rows.length);
+  return true;
+ }
+ function draw(r){
+  if(!here()||room!==r)return;
+  controls();entries();window.MeritChat.follow();
+ }
+ async function cancel(){
+  const r=room;
+  if(!r||r.phase!=='live')return;
+  r.phase='stopped';r.status='Stopped · no more turns';draw(r);
+  if(r.session)try{await api('discussion',{op:'stop',run:r.id,id:r.session})}catch{}
+ }
+ async function send(q,preview){
+  const r=room;
+  if(!here()||r.phase!=='ready')return;
+  if(destination.value!=='team'||attached.length||activeSkill||libraryOn||preview||current.events.length||
+     !q||q.length>420||/[\r\n]/.test(q))return notify('Send a single question of up to 420 characters without attachments.');
+  check(r);
+  r.phase='live';r.question=q;r.notes.open=false;
+  message.value='';drafts.delete(r.id);tab='all';r.status='Starting discussion';resize();draw(r);
+  try{
+   let out=await api('discussion',{...r.plan,op:'start',run:r.id,goal:q,epoch:r.epoch});
+   r.session=out.id;
+   if(r.phase!=='live'){
+    await api('discussion',{op:'stop',id:r.session,run:r.id});return;
+   }
+   while(out.state==='active'&&r.phase==='live'){
+    check(r);
+    const who=r.seats['ABC'.indexOf(out.speaker)];
+    r.status=who.name+' is replying…';controls();
+    out=await api('discussion',{op:'step',id:r.session,run:r.id,after:out.calls});
+    if(r.phase!=='live')return;
+    check(r);
+    if(out.message){
+     const saved=await readChat(r.id);
+     if(r.phase!=='live')return;
+     check(r);
+     const turn=window.MeritChat.collect(saved.events).turns.get(out.seq);
+     if(!turn?.prompt||turn.parts[0].providerId!==who.id||saved.epoch!==r.epoch)
+      throw Error('The saved turn could not be confirmed.');
+     current=saved;r.rows.push(out);draw(r);
+    }
+   }
+   if(r.phase==='live'){
+    r.phase='done';r.status=out.state==='candidate'&&!out.waiting.length?
+     'Discussion complete · '+r.rows.length+' replies':'Unresolved · check the saved turns';
+   }
+  }catch(e){
+   if(r.phase==='live'){
+    await cancel();
+    r.phase='failed';r.status='Discussion stopped · '+e.message;
+   }
+  }finally{draw(r)}
+ }
+ window.MeritInChat=Object.freeze({configure,controls,render,send,here,
+  phase:()=>room?.phase, count:()=>room?.rows.length});
+})();
