@@ -238,10 +238,11 @@ async function refresh(force=false){
    if(id&&state.runs.some(r=>r.id===id)){await select(id,null,false);window.MeritChat?.openFromLink()}else render();
   }else{
    renderRuns();destinations(true);
+   window.MeritCircle?.checkRoom();
    const row=state.runs.find(r=>r.id===rid());
-   if(row&&!window.MeritWork?.busy(rid())&&(state.epoch!==current.epoch||row.latest_seq!==(current.events.at(-1)?.seq??null)||row.title!==current.run.title)){
+   if(row&&!window.MeritWork?.busy(rid())&&!window.MeritCircle?.busy(rid())&&(state.epoch!==current.epoch||row.latest_seq!==(current.events.at(-1)?.seq??null)||row.title!==current.run.title)){
     const updated=await readChat(rid(),current);
-    if(stamp===loading&&!dialog.open&&!window.MeritWork?.busy(rid())&&(!window.MeritWork||updated.epoch!==current.epoch||window.MeritWork.latest(updated)>=window.MeritWork.latest(current))){current=updated;render()}
+    if(stamp===loading&&!dialog.open&&!window.MeritWork?.busy(rid())&&!window.MeritCircle?.busy(rid())&&(!window.MeritWork||updated.epoch!==current.epoch||window.MeritWork.latest(updated)>=window.MeritWork.latest(current))){current=updated;render()}
    }
   }
  }catch(e){connection(e)}finally{refreshing=false}
@@ -536,7 +537,7 @@ function models(){
  'Detected connections depend on your installed applications and provider configuration. Restart MERIT after changing them. No provider receives your notes on startup.');
 }
 function quit(){
- const inProgress=window.MeritWork?.hasPending()||window.MeritChecks?.active()||preparing.size||localWrites.size;
+ const inProgress=window.MeritCircle?.busy()||window.MeritWork?.hasPending()||window.MeritChecks?.active()||preparing.size||localWrites.size;
  modal('Quit MERIT?',(inProgress?'<p>Some requests are still active. Closing now may interrupt handoffs. Submitted calls can still count toward usage.</p>':'')+'<p>Save drafts first. Your history stays on this computer. Reopen the desktop launcher to start again.</p>','Quit MERIT',async()=>{
   await api('shutdown',{});dialog.close();connection(Error('MERIT has stopped. You can close this tab.'));clearInterval(poll)
  });
@@ -861,6 +862,7 @@ function resize(){
  }
  $('start-github').hidden=travel;
  window.MeritInChat?.controls();
+ window.MeritCircle?.controls();
 }
 function resetAudience(value){
  if(destination.value!==value && attached.length && !['brief','pair','hermes'].includes(value)){
@@ -1117,6 +1119,7 @@ async function submitMessage(previewOnce=false){
  if(!question||isPreparing()||responding||!state||dialog.open)return;
  if(window.MeritWork?.busy(rid())&&!window.MeritTalk?.canFollow(question))return notify('Your draft is here. Choose an available teammate or wait for this round.');
  if(window.MeritInChat?.here())return window.MeritInChat.send(question,previewOnce);
+ if(window.MeritCircle?.handles(question))return window.MeritCircle.request(question,previewOnce);
  const k=destination.value,room=rid();
  if(!travel&&(k==='team'||k.startsWith('ask:'))&&!window.MeritWork?.busy(room)&&
     window.MeritDiscussion?.offer?.(question,!!(attached.length||libraryOn||activeSkill)))return;

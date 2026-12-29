@@ -201,6 +201,9 @@ def setup(path):
             actual TEXT,effort TEXT,reported TEXT);
         CREATE INDEX IF NOT EXISTS last_receipt ON model_receipts(provider,seq);
         CREATE TABLE IF NOT EXISTS workspace(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS discussion_views(
+            run TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, body TEXT NOT NULL,
+            PRIMARY KEY(run,id));
         CREATE TABLE IF NOT EXISTS sends(
            run TEXT, request_id TEXT, provider TEXT, digest TEXT, state TEXT, seq INTEGER,
            PRIMARY KEY(run,request_id));
@@ -835,6 +838,8 @@ def run_snapshot(db, rid, providers, after=0):
               (rid,after))]}
     data["snapshot_seq"] = data["events"][-1]["seq"] if data["events"] else after
     data["room"]=rooms.describe(db,rid,providers)
+    data["circles"] = [json.loads(row[0]) for row in db.execute(
+        "SELECT body FROM discussion_views WHERE run=? ORDER BY rowid", (rid,))]
     ids=rooms.event_ids(db,rid,providers,after)
     excluded={row[0] for row in db.execute(
         "SELECT turn FROM review_exclusions WHERE run=? AND turn>?", (rid,after))}

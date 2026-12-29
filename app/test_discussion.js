@@ -206,3 +206,110 @@ console.log('Composer passed',n,'addressed drafts and 7 stopped drafts. No provi
  console.log('Prepared chat passed. Typed question, fixed task, repeat send, saved text and markup.');
 })().catch(e=>{console.error(e);process.exitCode=1})
 }
+
+// Drive the normal composer, journal collector and timeline. Only the HTTP
+// endpoint and DOM are stand-ins. Keep turns pending to exercise Stop and edits.
+{
+ const load=file=>fs.readFileSync('web/'+file+'.js','utf8');
+ const app=load('app'),team=load('team'),discussion=load('discussion');
+ function fixture(){
+  const elements={},calls=[],pending=[],events=[];
+  const field=()=>({value:'',dataset:{},classList:{toggle(){}},setAttribute(k,v){this[k]=v},focus(){},
+   replaceChildren(){},remove(){this.isConnected=false;delete elements[this.id]},querySelectorAll(){return []},
+   before(el){
+    elements[el.id]=el;el.isConnected=true;
+    for(const [,id] of el.innerHTML?.matchAll(/id="([\w-]+)"/g)||[])elements[id]=field();
+    if(el.id==='circle-review')elements['circle-limit'].value='10';
+   }});
+  for(const id of ['message','go','discuss-open','composer','compose-area','hint','filters','timeline','transcript','rail-open','reply-rail'])
+   elements[id]=field();
+  elements['reply-rail'].hidden=true;
+  const get=id=>elements[id],node=id=>get('circle-'+id);
+  const people=['chatgpt','agy','claude'].map((provider,i)=>({provider,access:i===1?'agent':'plan',
+   name:['Al','Bo','Cy'][i],id:'u'+i,model:'sample'}));
+  const seats=people.map(p=>p.id),names=people.map(p=>p.name);
+  const first={id:'test',state:'active',calls:0,speaker:'A',version:1,seqs:[],limit:10,waiting:[],proposal:0,
+   messages:[{number:1,speaker:'user',kind:'GOAL',recipient:'all',parent:0,text:'<Which day?>',seq:0}],seats,names};
+  let latest=first;
+  const context={window:{},state:null,current:null,travel:false,tab:'all',innerWidth:900,$:get,document:{createElement:field},
+   esc:x=>String(x??'').replaceAll('<','&lt;'),date:()=>'',icon:()=>'',formattedAnswer:s=>context.esc(s),
+   dialog:{open:false},crypto:require('node:crypto').webcrypto,activeSkill:'',attached:[],libraryOn:false,
+   message:get('message'),destination:{value:'team'},roomProviders:()=>people,effortFor:()=> 'high',drafts:new Map(),
+   rid:()=>context.current.run.id,txt:(id,s)=>{get(id).textContent=s},responding:false,isPreparing:()=>false,
+   resize:()=>context.window.MeritCircle.controls(),entries:()=>context.window.MeritChat.render(context.current.events),
+   refresh(){},notify(t){context.notice=t},readChat:async()=>({...context.current,events:events.slice(),circles:[latest]}),
+   api:async(path,payload)=>{
+    assert.equal(path,'discussion');calls.push(payload);
+    if(payload.op==='circle')return first;
+    if(payload.op==='stop')return latest={...latest,version:latest.version+1,state:'stopped'};
+    return new Promise(resolve=>pending.push(v=>{if(v.version>latest.version)latest=v;resolve(v)}));
+   }};
+  vm.createContext(context);
+  vm.runInContext(team.slice(team.indexOf('// Chat presentation'),team.indexOf('// A short discussion')),context);
+  vm.runInContext(discussion.slice(discussion.indexOf('// Open floor')),context);
+  vm.runInContext(app.slice(app.indexOf('async function submitMessage('),app.indexOf("$('composer').onsubmit=guard")),context);
+  context.state={desktop:true,epoch:1,providers:people};
+  context.current={run:{id:'one'},epoch:1,room:{mode:'selected',members:seats},events:[]};
+  const circle=context.window.MeritCircle;
+  context.window.MeritTalk={cards:()=>new Map(),clearReview(){}};
+  const send=q=>{context.message.value=q;context.resize();return context.submitMessage()};
+  const approve=()=>{node('native').checked=true;node('native').onchange();return node('start').onclick()};
+  const add=(seq,speaker,text,kind,recipient='all',parent=0)=>{
+   const providerId=seats['ABC'.indexOf(speaker)];
+   events.push({seq:seq-1,providerId,client:'Brief',thread:'call-'+String(seq).padStart(16,'0'),call:{seq},body:'<full prompt>'},
+    {seq,providerId,client:'Provider',reply_to:seq,body:JSON.stringify({kind,text,to:recipient,parent})});
+  };
+  return {calls,node,circle,send,context,approve,first,add,pending,events,html:()=>get('timeline').innerHTML};
+ }
+ const tick=()=>new Promise(setImmediate);
+ (async()=>{
+  const {calls,node,circle,send,context,approve,first,add,pending,events,html}=fixture();
+  for(const line of ['Y\u2019all figure this out amongst yourselves','Talk to each other about the readings.','/discuss test']){
+   assert(circle.handles(line));await send(line);assert(node('start').disabled);node('cancel').onclick();
+  }
+  assert(!circle.handles('All three of you, check this.'));
+  context.attached=[{id:1}];await send('/discuss no extras');assert.match(context.notice,/references/);
+  context.attached=[];await send('/discuss original');const stale=node('start');
+  context.message.value='draft changed';context.resize();stale.onclick();assert.equal(calls.length,0);
+  await send('/discuss <Which day?>');node('start').onclick();assert.equal(calls.length,0);
+  const finished=approve();node('start').onclick();await tick();
+  assert.equal(calls[0].goal,'<Which day?>');assert.equal(calls[0].native,true);
+  assert.deepEqual([...calls[0].efforts],['high','high','high']);
+  assert.deepEqual(calls.map(x=>x.op),['circle','step']);assert.match(html(),/&lt;Which day/);
+  for(const privateText of ['Keep it private','Everyone except missing, wait.','Bo and Cy, talk to each other.','Skip Gemini.']){
+   await send(privateText);assert.equal(calls.length,2,privateText);
+  }
+  const update=send('Correction <Thursday>');await send('Correction <Thursday>');
+  assert.equal(calls.length,3);assert.match(calls[2].nonce,/^[0-9a-f-]{36}$/);
+  const note={speaker:'user',kind:'INTERJECT',number:2,parent:0,text:'Correction <Thursday>',recipient:'all',seq:0};
+  const after={...first,version:2,calls:1,pending:true,messages:[...first.messages,note]};
+  pending.splice(1,1)[0](after);await update;assert.match(html(),/&lt;Thursday/);
+  const ask={speaker:'A',kind:'ASK',number:3,parent:0,text:'<Bo?>',recipient:'B',seq:11};
+  const mid={...after,pending:false,speaker:'B',calls:1,version:3,waiting:[3],seqs:[11],messages:[...after.messages,ask]};
+  add(11,'A',ask.text,ask.kind,'B');pending.shift()(mid);await tick();
+  assert.equal(calls[3]?.after,1,context.notice);assert.match(html(),/&lt;Bo\?>/);assert.match(html(),/to Bo/);
+  assert.match(html(),/&lt;full prompt/);assert.doesNotMatch(html(),/<full prompt>|<Bo\?>/);
+  const answer={speaker:'B',kind:'ANSWER',number:4,parent:3,text:'Thursday!',recipient:'A',seq:21};
+  const done={...mid,speaker:null,state:'unresolved',calls:2,version:4,waiting:[],seqs:[11,21],messages:[...mid.messages,answer]};
+  add(21,'B',answer.text,answer.kind,'A',3);
+  pending.shift()(done);await finished;assert(!circle.busy());assert.match(html(),/reply to Al #3/);
+  assert.match(html(),/Unresolved/);assert.equal(context.current.circles[0].id,first.id);
+  context.entries();assert.match(html(),/Thursday!/);
+  events.at(-1).body='Changed';const grouped=new Map();
+  circle.cards(context.window.MeritChat.collect(events),{},grouped);assert.equal(grouped.size,0);
+  for(const why of ['stop','epoch','room']){
+   const f=fixture();
+   f.context.resize();f.node('open').onclick();await f.send('A simple question');
+   const job=f.approve();await tick();
+   if(why==='stop')f.node('stop').onclick();
+   if(why==='epoch')f.context.state.epoch++;
+   if(why==='room')f.context.current.run.id='other';
+   f.circle.checkRoom();await tick();
+   f.pending.shift()(mid);await job;
+   assert.deepEqual(f.calls.map(c=>c.op),['circle','step','stop']);assert(!f.circle.busy());
+  }
+  const f=fixture();f.context.state.providers[2].access='api';
+  await f.send('/discuss a problem');assert.equal(f.calls.length,0);assert.match(f.context.notice,/three to five/);
+  console.log('Open floor passed. Review, consent, real composer, interruption, attribution, history, Stop and team changes.');
+ })().catch(e=>{console.error(e);process.exitCode=1});
+}

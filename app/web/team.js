@@ -1051,10 +1051,12 @@
   const html=[];
   const audience=JSON.stringify([rid(),!!state.phone,roomProviders().map(p=>[p.id,p.name,p.provider,p.access])]);
   const grouped=tab==='all'?window.MeritTalk.cards(index,{mark,label,renderText,controls,stats}):new Map();
+  const extra=tab==='all'&&window.MeritCircle?.cards(index,{mark,renderText,stats},grouped);
   for(const row of list){
    if(grouped.has(row.seq)){
     const card=grouped.get(row.seq);
-    if(card)html.push(card);
+    if(Array.isArray(card))html.push(...card);
+    else if(card)html.push(card);
     continue;
    }
    const e=row.client==='Brief'?index.fragments.get(row.thread)||row:row;
@@ -1103,6 +1105,7 @@
    html.push('<article '+attr+' class="'+(pin?'pin':user?'user':t?'m-answer':'')+'">'+header+body+tools+'</article>');
    cards.set(row,{audience,stamp,text:t?.body??e.body,html:html.at(-1)});
   }
+  if(extra)html.push(...extra);
   const root=$('timeline');
   if(!html.length||tab!=='all'||!root.insertAdjacentHTML){
    root.innerHTML=(tab==='receipts'?usage(index):'')+(html.join('')||'<p class="dim">'+(tab==='checkpoint'?'Save a decision from a message to see it here.':tab==='receipts'?'No provider receipts yet.' :'Send a message to start this chat.')+'</p>');
@@ -1944,5 +1947,5 @@
   }
   return out;
  }
- window.MeritTalk=Object.freeze({offerGemini,send,canFollow,sync,launch,handles,intent,frame,roster,cards,revision});
+ window.MeritTalk=Object.freeze({offerGemini,send,canFollow,sync,launch,handles,intent,frame,roster,cards,revision,clearReview});
 })();

@@ -249,3 +249,24 @@ details[open]>.mw-head::before{transform:rotate(45deg)}
 #timeline .inline-prompt .quoted{font-size:1em;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 #timeline article:has(.inline-prompt){padding:11px 0}
 #timeline article:has(.inline-prompt) p.text{margin:6px 0;line-height:1.48}
+
+#circle-open,#circle-bar button,#circle-review button{padding:5px 11px;border-radius:16px;font:inherit;color:var(--ink);border:1px solid var(--line)}
+#circle-open{font-size:.86em;margin:0 2px 6px 4px}
+#circle-open[aria-pressed=true],#circle-review #circle-start{color:var(--bg);background:var(--ink)}
+#circle-review button:disabled,#circle-bar button:disabled{opacity:.5}
+#circle-bar,#circle-review{font-size:.88em;line-height:1.5;margin:0 4px 10px;color:var(--muted)}
+#circle-review{border-top:1px solid var(--line);padding-top:10px;max-height:32vh;overflow:auto;overflow-wrap:anywhere}
+#circle-review p{margin:6px 0}
+#circle-bar:not([hidden]),.circle-people,.circle-people span,.circle-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.circle-people span{gap:5px;color:var(--ink)}
+.circle-people .m-sign{width:16px;height:16px}
+.circle-actions{margin-top:8px}
+#circle-review input{width:auto;vertical-align:middle}
+#circle-limit{display:inline-block;width:auto;padding:3px 7px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px}
+#circle-cancel,#circle-stop{margin-left:auto}
+.circle-chosen :is(#discuss-open,#assign-open,[data-talk]),.circle-live :is(#talk-bar,#discuss-open,#assign-open,#composer .controls > :not(#go)){display:none!important}
+.circle-live #composer{display:flex;align-items:center;gap:10px}
+.circle-live #composer .controls{margin:0;flex:none}
+.circle-live #message{flex:1;min-width:0}
+#timeline .circle-result{border-top:1px solid var(--line);padding:10px 0;color:var(--muted);font-size:.88em}
+@media(forced-colors:active){#circle-open[aria-pressed=true]{outline:2px solid Highlight}}
