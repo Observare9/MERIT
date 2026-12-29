@@ -261,7 +261,8 @@ details[open]>.mw-head::before{transform:rotate(45deg)}
 .circle-people span{gap:5px;color:var(--ink)}
 .circle-people .m-sign{width:16px;height:16px}
 .circle-actions{margin-top:8px}
-#circle-review input{width:auto;vertical-align:middle}
+#circle-review>label{display:flex;align-items:center;gap:8px;cursor:pointer}
+#circle-review #circle-native{width:16px;height:16px;flex:none;accent-color:var(--accent);margin:0}
 #circle-limit{display:inline-block;width:auto;padding:3px 7px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px}
 #circle-cancel,#circle-stop{margin-left:auto}
 .circle-chosen :is(#discuss-open,#assign-open,[data-talk]),.circle-live :is(#talk-bar,#discuss-open,#assign-open,#composer .controls > :not(#go)){display:none!important}

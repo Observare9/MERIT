@@ -626,7 +626,10 @@
    const text=t.body.trim();
    const fence=/^\x60{3}(?:json)?\s*\n([\s\S]*?)\n\x60{3}$/i.exec(text);
    try{
-    const a=JSON.parse(fence?fence[1]:text);
+    const raw=(fence?fence[1]:text).replace(/\r\n/g,'\n');
+    const lines=raw.split('\n');
+    if(lines.length===2&&lines[0]===m.kind+' '+m.recipient+' '+m.parent&&lines[1].trim()===m.text)continue;
+    const a=JSON.parse(raw);
     if(a.kind!==m.kind||a.to!==m.recipient||a.parent!==m.parent||a.text.trim()!==m.text)return false;
    }catch{return false}
   }

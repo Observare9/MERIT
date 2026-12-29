@@ -291,7 +291,7 @@ console.log('Composer passed',n,'addressed drafts and 7 stopped drafts. No provi
   assert.match(html(),/&lt;full prompt/);assert.doesNotMatch(html(),/<full prompt>|<Bo\?>/);
   const answer={speaker:'B',kind:'ANSWER',number:4,parent:3,text:'Thursday!',recipient:'A',seq:21};
   const done={...mid,speaker:null,state:'unresolved',calls:2,version:4,waiting:[],seqs:[11,21],messages:[...mid.messages,answer]};
-  add(21,'B',answer.text,answer.kind,'A',3);
+  add(21,'B',answer.text,answer.kind,'A',3);events.at(-1).body='ANSWER A 3\r\nThursday!';
   pending.shift()(done);await finished;assert(!circle.busy());assert.match(html(),/reply to Al #3/);
   assert.match(html(),/Unresolved/);assert.equal(context.current.circles[0].id,first.id);
   context.entries();assert.match(html(),/Thursday!/);

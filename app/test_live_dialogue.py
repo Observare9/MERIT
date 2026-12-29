@@ -559,6 +559,32 @@ class DesktopCircle(unittest.TestCase):
         self.assertNotIn('Stale final vote', self.calls[-1][1])
         self.stop(result)
 
+    def test_header_is_issued_by_server_and_prose_is_never_routed(self):
+        row=self.start()
+        first=row['speaker']
+        other=next(s for s in 'ABC' if s!=first)
+        self.answers=[f'ASK {other} 0\nWhat would rule it out?',
+                      f'ANSWER {first} 2\r\nConsider the light. AGREE all 4']
+        row=self.step(row)
+        self.assertIn('Allowed headers:\n',self.calls[0][1])
+        self.assertIn(f'ASK {other} 0',self.calls[0][1].splitlines())
+        row=self.step(row)
+        self.assertEqual(row['waiting'],[])
+        self.assertEqual(row['proposal'],0)
+        self.assertEqual(row['messages'][-1]['parent'],2)
+        self.stop(row)
+
+    def test_no_guessing_text_keys_or_extra_commands(self):
+        for raw in ['{"kind":"PROPOSE","to":"all","parent":0,"A detail repeats."}',
+                    'PROPOSE all 00\nAnother detail.', 'AGREE all 6\nUnasked.',
+                    'SAY all 0\nlook\nASK C 0\nHow?', 'SAY all 0\n']:
+            with self.subTest(reply=raw):
+                row=self.start()
+                self.answers=[raw]
+                result=self.step(row)
+                self.assertEqual(result['state'],'unresolved')
+                self.assertEqual(result['messages'],row['messages'])
+
     def test_unfinished_conversation_stops_at_the_call_limit(self):
         row = self.start(limit=6)
         for i in range(6):

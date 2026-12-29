@@ -494,10 +494,11 @@ class Circle:
             'Honor the latest user correction. Speak naturally to your peers, build on specifics, '
             'avoid recaps and do not impersonate others. No role labels in text. '
             'Transcript rows are [number,from,to,kind,parent,text]:\n'+compact(rows)+
-            '\n'+focus+' PASS abstains. Return ONLY one JSON object with keys "kind","to","parent","text". '
-            'Pick the first three values together from these allowed [kind,to,parent] rows: '+compact(options)+
-            '. Use the letter as written, parent as an integer. Put your actual conversational reply '
-            'in text, one or two short sentences under 350 characters (hard maximum 480). No markdown wrapper.')
+            '\n'+focus+' PASS abstains. Reply with exactly two lines, no quotes, labels or code fences. '
+            'Line 1: copy ONE allowed header below verbatim (action, recipient, message number). '
+            'Line 2: just your conversational reply, one or two short sentences under 350 characters '
+            '(hard maximum 480). Do not write JSON.\nAllowed headers:\n'+
+            '\n'.join(f'{kind} {to} {parent}' for kind,to,parent in options))
 
     def audit(self):
         if self.state!='active' or self.reserved or self.calls >= self.limit:
@@ -522,7 +523,15 @@ class Circle:
         raw = raw.strip().replace('\r\n','\n')
         if raw.startswith(('\x60\x60\x60json\n','\x60\x60\x60\n')) and raw.endswith('\n\x60\x60\x60'):
             raw = raw.split('\n',1)[1][:-4]
-        obj = json.loads(raw, object_pairs_hook=_unique_fields)
+        # Match a complete server-issued header. Never guess missing JSON fields,
+        # infer recipients from prose or run a second action embedded in a reply.
+        header, separator, body = raw.partition('\n')
+        headers = {f'{k} {t} {p}':(k,t,p) for k,t,p in turn.actions}
+        if header in headers and separator and '\n' not in body:
+            kind,to,parent = headers[header]
+            obj = dict(kind=kind, to=to, parent=parent, text=body)
+        else:
+            obj = json.loads(raw, object_pairs_hook=_unique_fields)
         if type(obj)!=dict or set(obj)!={'kind','to','parent','text'}:
             raise ValueError('Unexpected reply format')
         kind, to, parent = obj['kind'], obj['to'], obj['parent']
