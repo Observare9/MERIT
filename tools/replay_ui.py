@@ -88,7 +88,10 @@ const $=id=>document.getElementById(id), el=id=>$('discuss-'+id);
 const state={desktop:true,epoch:'offline',isolated_text:{C:true}},current={room:{mode:'selected'}};
 const message={value:replay.goal},rid=()=>1,effortFor=()=> 'scripted',refresh=()=>{};
 const roomProviders=()=>Array.from('ABC',id=>({id,name:id,model:id==='C'?'specialist':'peer',access:'local'}));
-const panel=el('panel'), stage=document.createElement('div');
+const original=el('panel').cloneNode(true);
+function display(target){
+const panel=original.cloneNode(true), stage=document.createElement('div');
+el('panel').replaceWith(panel);
 stage.className='stage';stage.append(...panel.childNodes);
 panel.append($('controls').content.cloneNode(true),stage);
 const notes=[
@@ -102,16 +105,12 @@ const notes=[
 ];
 el('limit').add(new Option(String(replay.limit),String(replay.limit),true,true));
 let cursor=0, pending;
-function go(n){if(location.hash==='#'+n)location.reload();else location.hash=String(n)}
-function move(){
- const n=Number(location.hash.slice(1));
- if(Number.isInteger(n)&&n===cursor+1&&pending)pending();
- else location.reload();
-}
-window.addEventListener('hashchange',move);
-$('back').onclick=()=>go(cursor-1);
-$('advance').onclick=()=>go(cursor===replay.limit?1:cursor+1);
-$('again').onclick=()=>location.reload();
+$('back').onclick=()=>display(cursor-1);
+$('advance').onclick=()=>{
+ if(cursor===replay.limit)display(1);
+ else if(pending){target=cursor+1;pending()}
+};
+$('again').onclick=()=>display(1);
 function describe(n){
  cursor=n;
  $('who').textContent='Read '+replay.rows[n-1].message.speaker+"'s prompt";
@@ -127,7 +126,7 @@ function describe(n){
 async function api(path,data){
  if(path!=='discussion')throw Error('Offline replay only');
  if(data.op==='stop'){
-  pending=null;$('advance').textContent='Restart';$('advance').onclick=()=>location.reload();
+  pending=null;$('advance').textContent='Restart';$('advance').onclick=()=>display(1);
   $('counter').textContent='STOPPED';$('insight').textContent='Playback stopped. No model was running.';
   return {};
  }
@@ -136,8 +135,6 @@ async function api(path,data){
   return {id:'demo',state:'active',calls:0,speaker:'A'};
  }
  if(data.op!=='step'||data.after!==cursor)throw Error('Unexpected step');
- const wanted=Number(location.hash.slice(1));
- const target=Number.isInteger(wanted)&&wanted>=1&&wanted<=replay.limit?wanted:1;
  if(cursor>=target)await new Promise(resolve=>{pending=resolve});
  pending=null;
  const row=replay.rows[cursor];
@@ -149,8 +146,15 @@ el('open').click();
 for(const seat of 'ABC'){el(seat).value=seat;el(seat).onchange()}
 for(const k of ['a','b','task','limit'])el(k).value=replay[k];
 el('followup').checked=true;
-el('plan').requestSubmit();
+// The offline viewer has no form target. Call the real submit handler
+// directly after validation, including in readers that disable navigation.
+const form=el('plan');
+if(!form.checkValidity())throw Error('Invalid sample plan');
+form.onsubmit(new Event('submit',{cancelable:true}));
 $('advance').focus({preventScroll:true});
+}
+const wanted=Number(location.hash.slice(1));
+display(Number.isInteger(wanted)&&wanted>=1&&wanted<=replay.limit?wanted:1);
 </script></html>"""
 
 

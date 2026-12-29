@@ -33,6 +33,9 @@ class Panel(unittest.TestCase):
         self.assertIn((ui.WEB / "discussion.js").read_text("utf8"), html)
         self.assertEqual(html.count("</script>"), 1)
         self.assertNotIn("/*DATA*/", html)
+        self.assertNotIn("location.reload(", html)
+        self.assertNotIn(".requestSubmit(", html)
+        self.assertIn("form.checkValidity()", html)
 
     def test_temporary_chat(self):
         from desktop_sample import sample
