@@ -8,7 +8,9 @@ MERIT is a desktop app for working through a question with several AI models. Yo
 
 I used a problem from [Sentinel](https://github.com/Observare9/sentinel) to exercise the discussion code. A sensor reading arrives at second 140. Readings expire after 90 seconds. When does this one expire?
 
-If you said 230, you made the same assumption I wanted to catch. The message was a duplicate. The sensor took the reading at second 61.
+I only gave you the delivery time. The sensor took the reading at second 61. What arrived at 140 was a duplicate. Restart the clock on delivery and a stale reading looks fresh for another 79 seconds.
+
+![Sampled at 61 seconds, delivered again at 140 and due to expire at 151. Eleven seconds remain.](docs/trace.svg)
 
 ```sh
 python -I -B tools/demo.py
@@ -16,9 +18,9 @@ python -I -B tools/demo.py
 
 Run that from the repo root with Python 3.14. It needs no account, packages or network connection.
 
-Two peers work out which timestamp matters. One hands a third participant a single calculation. You can read all seven turns in the terminal.
+Two peers work out which timestamp matters. One hands a third participant a single calculation. The terminal prints all seven turns, then runs two failure cases.
 
-| Try it | What MERIT does |
+| Scripted case | What MERIT does |
 | --- | --- |
 | Ask for the sample time first | Links the three replies to their requests and returns a proposal for second **151**. |
 | Skip the required follow-up | Leaves the question **unresolved**. |
