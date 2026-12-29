@@ -1,10 +1,20 @@
 # MERIT engineering guide
 
-Run desktop commands from this folder. Open app/ in VS Code for the optional tasks. Do not use this checkout as a backup of a working journal. A source checkout starts with no personal data.
+Run the commands on this page from `app/`. Start with a clean checkout and keep working journals elsewhere. For checks that cover the whole repository, start in [Contributing](../CONTRIBUTING.md).
 
-## Reproduce the checks
+## Check a change to discussion routing
 
-Run `node test_talk.js` for discussion routing, independent checks, explicit native consent, in-flight follow-ups, failure and cancellation. The release harness includes it. Reopen the same chat to check that out-of-order replies stay grouped and a review never attaches to the follow-up.
+On a fresh checkout, build the icons first. The Python tests below cover the live discussion protocol with test replies. The JavaScript suite checks routing, native consent, follow-ups and cancellation.
+
+```sh
+python -B build_icons.py
+python -B -m unittest test_live_dialogue
+node test_talk.js
+```
+
+For a manual check, send a follow-up while a reply is pending. Reopen the chat. The original review should still sit with the message it reviewed, even if the follow-up finished first.
+
+## Performance and recovery checks
 
 `python -B perf_gate.py` exercises 24 local HTTP turns with fake inference, persists replies and verifies restored receipts. The release tests enforce p95 limits of 250 ms per turn and 125 ms per restored receipt, plus 2.5 seconds for the isolated restore. These are local engineering budgets. Browser layout, model time, network delivery to Hermes and live NATS acknowledgements remain separate measurements.
 
@@ -13,6 +23,8 @@ Run `node test_talk.js` for discussion routing, independent checks, explicit nat
 `python -B bus_recovery.py SNAPSHOT_DIR --state-sha256 STATE_HASH --orchestrator-sha256 ORCH_HASH` accepts detached SQLite backups and hashes retained separately when the backups were made. Use private, local temporary storage. The test checks each restored file independently. It cannot establish a common transaction boundary or prove recovery on another host.
 
 `python -B -m unittest test_integration_staging` uses separate local memory clients and a mocked gateway. Removing a pin does not recall a previously shared export. Revoke access to that export separately.
+
+## Build and test locally
 
 Use Python 3.14 and Node 24 for this preview. In VS Code open the project folder and select **Terminal → Run Task**. Tasks use the folder as their working directory. No task runs automatically when the folder opens. The initial checkout needs the first command below. Pick a new ZIP filename on every build.
 

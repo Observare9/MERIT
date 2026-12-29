@@ -1,12 +1,12 @@
-# Hermes Harness Link
+# Sending a message to Hermes
 
-The direct connection is **off by default**. Manual handoff still works without a gateway. Use the direct link when you want an approved MERIT message to reach a Hermes agent running on your computer or a private server.
+You can review a message and paste it into Hermes yourself. That works without a gateway. To send it directly from MERIT to a Hermes instance on your computer or private server, use **Harness Link**. The connection starts off.
 
-## Before enabling
+## Before you connect
 
-Hermes can have its own paid provider, persistent memory, credentials, tools and permission settings. One approved MERIT request may trigger several operations on that server. Use a dedicated, least-privileged Hermes instance with only the appropriate tools enabled. Disable unattended actions on that instance unless you have explicitly authorized them. Set spending limits with its provider.
+MERIT sends one reviewed message under a fresh conversation ID. Read the selected excerpts and references too. They're part of that message. A new ID keeps the transcripts separate, but Hermes can retain data in long-term memory.
 
-MERIT supplies a new conversation ID and a single reviewed message on each call. That message can include references or excerpts selected in MERIT. The new ID separates transcripts. Hermes may still retain data and use its configured long-term memory. For separate trust boundaries, use separate instances and credentials.
+One message can start several operations on the other machine. Use a dedicated instance, enable only the tools it needs and set spending limits with its provider. Leave unattended actions disabled unless you've approved them. If two projects must stay apart, use separate instances and credentials.
 
 ## Private setup
 

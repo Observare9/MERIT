@@ -1,6 +1,6 @@
 # Sentinel 01 reconnect and delivery checks
 
-## Normal-operation check from a workstation
+## Does the timestamp advance while USB stays connected?
 
 Keep USB plugged in. Use a workstation that already knows the Pi's SSH host key. From the unpacked kit directory, replace the example LAN address with the Pi's private IPv4 address and supply the Pi account name. Use a new output directory for each run.
 
@@ -12,7 +12,11 @@ This mode makes one local SSH connection. SSH checks its existing host key and r
 
 The default is key-based sign-in. With `--prompt`, OpenSSH may ask for a password in the terminal. Do not enter credentials anywhere else. Stop if host verification fails. Use a normal non-administrator account. This mode bypasses SSH aliases and user configuration, disables forwarding and accepts only private IPv4 targets. A clock discrepancy over five seconds or an incomplete connection stops the transfer. Complete earlier polls stay in the new folder.
 
-Open `baseline-01/index.html` and inspect the recorded source age and state. A qualifying recording needs five or more healthy polls about 30 seconds apart, a connected collector and USB link, complete temperature and humidity fields, and at least two distinct source timestamps. A good recording can be stale by review time. The baseline only covers normal operation. It cannot prove physical origin or recovery from an interruption.
+Open `baseline-01/index.html`. Look at the age of the reading, then check the timestamps. Five successful polls could still be five copies of the same sample.
+
+A baseline needs at least five healthy polls roughly 30 seconds apart. The collector and USB link must stay connected. Every poll needs both temperature and humidity, and the run must contain at least two distinct source timestamps.
+
+That tells you what the exporter reported during the run. The reading may already be stale by the time you open the report. The baseline leaves two questions open. Did the sensor physically take a new sample, and does the system recover after a disconnect?
 
 To repeat the analysis without a network connection, use `python -I -B -S sentinel.pyz --review baseline-01/readings.jsonl --baseline --out baseline-review`. With `--baseline` the exit status is 0 for a qualifying recording, 1 for incomplete evidence or 2 for invalid input or transport failure. With `--lan` and no baseline flag the tool records an extended exercise. Leave hardware connected during a baseline.
 

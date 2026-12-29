@@ -1,8 +1,8 @@
 # MERIT desktop outbound routes and Experiment 1
 
-> Historical lab notes from development builds, 24 to 28 December 2026. References to hashes, ports, controls and launch procedures describe those runs. For the public checkout see the offline checks in the repository README. The Linux remote launcher has been removed.
+These are lab notes from December 24–28, 2026. The builds, ports and commands below belong to those runs. The public checkout omits the old Linux remote launcher. Start with [the five Windows cases](../../docs/experiment-1.md) for the short version and the offline checks.
 
-A room roster says who can participate. A turn selection says who should receive this particular message. The tested server can check the roster. For an ordinary chat request it relies on the supplied recipient for the second decision. A staff member with a key to a meeting room still needs an invitation to a private meeting.
+If three models belong to a chat and I address one, how do I check which one got the message? The server could check membership. For an ordinary chat request on the tested build, it relied on the client to name the recipient. That's why the later tests compare MERIT's records with observations outside the app.
 
 **Desktop at the time of this test.** MERIT 0.15.0 last reported build `e47ebca59d0e6e60` on port 8768. See Windows connection events and standalone assignments below for the installed checks. The verified path is optional. Other workflows retain their existing permissions.
 

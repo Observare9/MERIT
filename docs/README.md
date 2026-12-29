@@ -1,31 +1,30 @@
-# Follow a turn through MERIT
+# Where to start in the code
 
-For the [three-way discussion](open-floor.md), start with the `Circle` class in [live_dialogue.py](../app/live_dialogue.py). Follow the proposal through the two votes in [the desktop tests](../app/test_live_dialogue.py).
+## Follow the vote in the video
 
-For a separate two-peer example, start in [the scripted routing test](../tools/demo.py). Put a breakpoint on `room.reserve()`. Each pass gives one participant permission to speak. Step over `room.deliver()` and see which question is still waiting.
+Start at [message #6](open-floor.md). Gemini has proposed an answer. How does MERIT know that the two votes came from different models?
+
+In [live_dialogue.py](../app/live_dialogue.py), find `class Circle`. The proposal carries a message number. `_options()` ties each vote to that number. `_choose()` leaves out participants who have already voted. If someone objects, the group can try again.
+
+Now read `test_interjection_while_voting_discards_stale_vote` in [the desktop tests](../app/test_live_dialogue.py). If you change the question while a vote is in flight, the old reply stays on record and loses its vote.
+
+## Follow a task to a specialist
+
+[The seven-turn test](../tools/demo.py) uses fixed replies. Put a breakpoint on `room.reserve()`, step over `room.deliver()` and inspect `room.waiting()`. On turn five, the specialist should see just the arithmetic question. Both peers need the question and the answer afterward. [An earlier build lost the question](handoff.md).
 
 ![Peers A and B exchange questions through MERIT. C receives only the approved task and returns one result. Stop cancels the open turn.](route.svg)
 
-| Where to look | What to check |
+| If you're checking… | Start here |
 | --- | --- |
-| [Turn routing](../app/live_dialogue.py) | Who has the next turn? What happens to an outstanding turn on Stop? |
-| [Thread checks](../app/thread_check.py) | Which earlier request does each answer resolve? |
-| [Desktop discussion](../app/web/discussion.js) | How does the user follow the exchange? |
-| [Task boundaries](../app/assignment_envelope.py) | Which inputs may the worker see? |
-| [Deliverables](../app/assignment_delivery.py) | What comes back for review? |
-| [Crash recovery](../app/test_crash_recovery.py) | What survives an interrupted run? |
-| [Windows observer](../app/experiments/win_trace.py) | Does Windows agree with the app's account of its traffic? |
+| Which question a reply answers | [Thread checks](../app/thread_check.py) |
+| How each turn appears in chat | [Desktop discussion](../app/web/discussion.js) |
+| What the worker receives | [Assignment inputs](../app/assignment_envelope.py) |
+| What comes back for review | [Patch delivery](../app/assignment_delivery.py) |
+| What survives a restart | [Crash recovery tests](../app/test_crash_recovery.py) |
+| Whether Windows saw the traffic MERIT counted | [Experiment 1](experiment-1.md) and [Windows observer](../app/experiments/win_trace.py) |
 
-## Follow the evidence
+## Run it yourself
 
-- [Read the recorded discussions](replay.md) and inspect the input to each turn.
-- [Trace the missing question](handoff.md) from a plausible screen to an incomplete prompt.
-- [Measure the router](timing.md) separately from inference.
+The [saved discussions](replay.md) and [routing benchmark](timing.md) run offline. The [desktop guide](../app/README.md) covers live connections, including those that can incur charges. Run desktop commands from `app/`.
 
-## Three useful places to start
-
-- **Run an example.** [Demo tests](../tools/test_demo.py) cover the script and its failure cases. The example uses invented times. [Sentinel](https://github.com/Observare9/sentinel) is a separate project.
-- **Change the desktop.** Read the [architecture](../app/ARCHITECTURE.md), then the [engineering guide](../app/ENGINEERING.md). Run desktop commands from `app/`. The desktop loads adjacent Python modules and web assets by path. Keep those paths stable when moving files.
-- **Investigate a failure.** Begin with [Experiment 1](experiment-1.md). The [lab notebook](../app/experiments/OUTBOUND.md) includes historical runs on other builds. Old fingerprints and measurements apply only to those runs.
-
-The [desktop manual](../app/README.md) covers optional integrations, some of which can use signed-in clients or billable services. The walkthrough needs none of them.
+For changes to the app, see [the engineering guide](../app/ENGINEERING.md). The [lab notebook](../app/experiments/OUTBOUND.md) records older builds. Each measurement belongs to the build that produced it.

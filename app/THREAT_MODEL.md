@@ -1,16 +1,18 @@
-# MERIT preview threat model
+# What can go wrong on the desktop?
 
-The owner controls the desktop. The journal, backups, exports and local model context are private. External models, imported text, sensor deliveries and retrieved documents cross independent trust boundaries.
+MERIT assumes you control the computer. Treat its journal, backups, exports and model context as private. Text from an import, a web page or another model can contain instructions you never approved.
 
-| Failure | Control to exercise | Residual risk |
+| Failure | Where to check | What the check can miss |
 | --- | --- | --- |
-| Wrong participant receives history | Check membership, receipt, message boundaries and current revision in test_rooms and test_workspace | A user can deliberately copy a prompt containing another person's words |
-| Untrusted reply requests action | Scope review packets, render text, require fresh approval and keep votes advisory in test_council | Native tools, remote hooks and third-party retention remain external |
-| Duplicate send after interruption | Reserve a single slot, preserve uncertain states, exercise test_review_recovery | A provider can finish without a local receipt |
-| Budget race | Reserve before dispatch under the send transaction in test_budget | Pricing and agent tool costs may differ from estimates |
-| Corrupt restore looks valid | Verify database references and reconstruct the original review packets with operations.check_copy | An attacker who can rewrite the whole local database could also replace checksums |
-| Conflicting telemetry | Authenticate the channel upstream, deduplicate identity, retain bounded alternate readings and review locally | Receiver tests simulate identity. Rate control and transport authentication remain external |
-| Private data reaches Git | Review named paths, staged blobs, change history and allowlisted archive | Pattern scans miss novel secrets, private prose and third-party retention |
-| Stale or misleading dashboard | Show all attempts, incomplete coverage, quarantine and global skipped delivery warnings | A local snapshot can be stale or incomplete |
+| A model sees another chat's history | [Room membership](test_rooms.py) and [workspace tests](test_workspace.py) check recipients, receipts, message boundaries and revisions. | Someone can copy the text into a new prompt. |
+| A reply asks the app to take action | [Council tests](test_council.py) check what each reviewer sees. Render replies as text and require fresh approval for actions. | A native client can have its own tools, hooks and retention rules. |
+| Retrying sends the same request twice | [Recovery tests](test_review_recovery.py) check that MERIT reserves a slot and preserves uncertain outcomes. | A provider can finish before MERIT saves the receipt. |
+| Two sends spend the same budget | [Budget tests](test_budget.py) check that MERIT reserves the estimate in the send transaction. | Actual prices and agent tool costs can exceed the estimate. |
+| A damaged backup passes a restore check | [check_copy](operations.py) verifies database references and reconstructs the original review requests. | Someone who can rewrite the entire database can replace local checksums too. |
+| A sensor reports two values for the same sample | [Telemetry tests](test_telemetry.py) check duplicates and keep a limited number of conflicting readings for review. | Tests simulate sender identity. The transport still needs authentication and rate limits. |
+| A private file ends up in Git | [Release checks](../SECURITY.md) cover the file list, staged contents, history and release archive review. | A scanner can miss a new credential format or an ordinary sentence containing private details. |
+| A dashboard looks healthy despite a skipped delivery | Look for missing attempts, quarantined records, partial coverage and skipped deliveries across the whole run. | A local snapshot can be out of date. An offline test can't confirm that a broker delivered a message. |
 
-The offline lab cannot prove broker delivery. Physical compromise, privileged malware, a malicious provider and an already compromised operating system are outside this preview's defenses. Before offering a hosted product, separately review tenant separation, identity, uploads, network exposure, billing, deletion, accessibility and incident response.
+## Where these checks stop
+
+A compromised OS, privileged malware, physical access and a malicious provider fall outside this model. Hosting MERIT would require a separate review of user identity, tenant separation, uploads, network exposure, billing, deletion, accessibility and incident response.

@@ -1,10 +1,10 @@
-# Review a Sentinel snapshot for Hermes
+# Review a Sentinel snapshot before sharing it with Hermes
 
-This local command prepares one message for manual copying. It does not connect to the Pi, call Hermes, open a journal, write a file, or clear alarms.
+The command below prints a draft for you to copy. It runs locally without opening the journal, writing a file, contacting the Pi or sending anything to Hermes. It leaves alarms alone.
 
-## Try the synthetic USB outage
+## Try a simulated USB outage
 
-Run these commands separately from the MERIT source directory.
+Run each command separately from `app/`.
 
 ```powershell
 python -B -m sentinel.handoff --demo

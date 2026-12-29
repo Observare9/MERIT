@@ -1,14 +1,14 @@
-# The right answer to a missing question
+# The question was on screen. Why was it missing from the prompt?
 
-The panel looked fine. Turn 4 showed the arithmetic task and turn 5 showed **151 seconds**. The reply pointed back to the right message. Both peers continued and the discussion ended normally.
+On turn 4, a model asked a specialist to add 90 seconds to second 61. On turn 5, the specialist returned **151 seconds**. The chat showed the question directly above the answer. Even the reply link was right.
 
-Then I checked the text going into turns 6 and 7. The question was missing from both.
+I checked the prompts MERIT sent on turns 6 and 7. Both contained the answer. Where the question should have been, each said `task`.
 
-## Why the screen looked right
+## How the bug hid in plain sight
 
-The [panel](../app/web/discussion.js) still had the original plan and displayed `plan.task`. The [router](../app/live_dialogue.py) recorded the request as `DELEGATE: task`. Once the specialist took the assignment, that option disappeared from the menu. The transcript kept the word `task`. Neither peer had the wording to compare with the result.
+The [desktop panel](../app/web/discussion.js) could still display the original question from `plan.task`. The [router](../app/live_dialogue.py) had saved a reference to it, `DELEGATE: task`. Once the specialist accepted the job, the router removed that option from the menu. It had no text left to put beside the answer.
 
-The fix keeps the original brief with the discussion and includes it as a quoted field when building the peers' transcripts. The journal still records the ID. C still gets just the approved text. Automatic assignment already carried the question.
+MERIT now keeps the brief and quotes it in each peer's next prompt. The journal still stores the ID, and the specialist still gets just the approved question. The separate automatic assignment path already included the question.
 
 | Seven-turn replay | Before · 9964a3c | After · f9a5b35 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ git diff 9964a3c f9a5b35 -- app/live_dialogue.py
 python -I -B tools/test_demo.py
 ```
 
-Look at `test_both_peers_see_the_approved_task_and_its_actual_result` in [the tests](../tools/test_demo.py). The specialist deliberately answers **152**. Both peers must see exactly that. A test that silently substituted the correct answer would hide the defect.
+Look at `test_both_peers_see_the_approved_task_and_its_actual_result` in [the tests](../tools/test_demo.py). The test deliberately makes the specialist answer **152**. If either peer sees 151, the code has quietly corrected the reply it was supposed to deliver.
 
 For the [desktop HTTP regression](../app/test_live_dialogue.py), run these from `app/` on Windows.
 

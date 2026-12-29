@@ -4,7 +4,7 @@ Phone access starts off. These instructions describe an optional, temporary sess
 
 ## How it works
 
-The desktop uses its own local listener on port 8766. Keep that port private. The phone process opens a second listener on 127.0.0.1 port 8767, uses the same local SQLite database and generates a separate request token. Tailscale Serve terminates HTTPS and forwards tailnet requests to the second listener. Both processes can read saved work. Provider discovery and in-progress status are separate per process.
+Keep the desktop listener private. The browser launcher normally uses port 8766 and the standalone Windows app uses 8768. Check the address in your own session. The phone process opens a second listener on 127.0.0.1 port 8767, uses the same local SQLite database and generates a separate request token. Tailscale Serve terminates HTTPS and forwards tailnet requests to the second listener. Both processes can read saved work. Provider discovery and in-progress status are separate per process.
 
 Every request, including page assets, needs the exact configured machine name and one matching Tailscale-User-Login header. The phone browser needs an ordinary user-owned Tailscale identity. Tagged clients lack the required user header. The service also checks HTTPS origins on writes, JSON content type and the phone session's request token.
 

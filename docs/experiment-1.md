@@ -1,10 +1,10 @@
 # What happened after Stop?
 
-**Open investigation.** A reply can be in flight when the user cancels. Dropping it from the screen tells me very little. I want to know whether the request reached the service, whether the response made it into the journal and whether the client retried.
+**Still open.** When I hit **Stop** and the chat goes quiet, did MERIT catch the request before it went out? Or did the model get the question anyway? I also wanted to know whether the client would retry.
 
-## What I observed
+## Five assignments on Windows
 
-On an earlier Windows build I ran a local Qwen model against five sample assignments. I compared the application's counts with a separate Windows event observer. These are notes from that run. This repo does not include the machine's trace or a general isolation certificate.
+I ran Qwen locally on an earlier Windows build and compared MERIT's counts with events from a separate Windows observer. These are the results from that machine. The observer kept the event trace in memory.
 
 | Case | Task sends | Result saved |
 | --- | --- | --- |
@@ -16,15 +16,17 @@ On an earlier Windows build I ran a local Qwen model against five sample assignm
 
 ![All 37 HTTP connections matched. Two service close events still have no matching open, so the Windows result remains incomplete.](observation.svg)
 
-All 37 HTTP connections matched, including the four task requests. The lab counted 70 processes across three jobs and reported zero active at the end. Two services each had a close event with no recorded data and no matching opening event. Those events are still unexplained. Zero bytes on a close record tells us nothing about an earlier event we might have missed.
+The observer matched all 37 HTTP connections, including the four task requests. The lab tracked 70 processes across three jobs. All had exited by the end.
 
-## What would settle it?
+Windows also logged one close for each of two services without a matching open. Both records showed zero bytes. That tells us how much data Windows reported at close, but nothing about an earlier event the observer might have missed.
 
-1. Reproduce a cancelled connection, an accepted empty connection and an accepted one-byte transfer before and after the run. Check both directions.
-2. Match each event to a process lifetime and both ends of the connection. Report records outside the lifetime separately. A later close can resemble shutdown cleanup.
-3. Keep the result incomplete on missing events, lost buffers or ambiguous ownership. Compare repeated cold starts with a warm service. A similar pattern alone can't identify a cause.
+## Could Windows be reporting a close late?
 
-## Reproduce the checks that travel with the code
+In a [separate shutdown test](../app/experiments/OUTBOUND.md), a child process exited abruptly. Windows recorded its close more than 1 ms and at most 16 ms later. One earlier worker close fell outside even that window. The test reproduced a late close, but it didn't explain the two unmatched events.
+
+To count a connection, I need to match both ends to the right processes and their lifetimes. I also need to rule out a duplicate hiding a missing connection. If events go missing or I can't tell which process owned one, the run stays incomplete.
+
+## Check the accounting offline
 
 From `app/` on Windows, run the synthetic tests with Python 3.14.
 
@@ -34,4 +36,4 @@ python -I -B experiments/win_engine_checks.py
 python -I -B experiments/flow_census_checks.py
 ```
 
-These check the accounting logic. They do not start an administrator trace or run Qwen. For the implementation, read the [lab driver](../app/experiments/win_engine.py), [observer](../app/experiments/win_trace.py) and [historical notes](../app/experiments/OUTBOUND.md).
+These tests use invented events. They run without Qwen or an administrator trace. For the implementation, read the [lab driver](../app/experiments/win_engine.py), [observer](../app/experiments/win_trace.py) and [historical notes](../app/experiments/OUTBOUND.md).

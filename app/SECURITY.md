@@ -1,15 +1,18 @@
-# Security and private reporting
+# Desktop release checklist
 
-This build is experimental. Report a problem directly to the owner using a private channel. Include the version, the minimum synthetic reproduction, expected behavior and observed result. Omit tokens, screenshots of accounts, prompts, journals, provider logs and real hostnames.
+If you found a problem, [report it privately](../SECURITY.md). Keep real prompts, journals, provider logs, hostnames and account screenshots out of the report. Use invented inputs to show what happened.
 
-## Before release
+## Before shipping a build
 
-- Review staged content and the complete Git history. Run the built-in checks in ENGINEERING.md, then use dedicated secret and dependency scanners on the full clone. An absent scanner is an outstanding check. Inspect bundled third-party components and action pins separately.
-- Confirm direct API calls start disabled. Set an explicit rolling 24-hour limit and per-call reservation in desktop settings before enabling. A reservation estimates exposure. Provider billing, tool use and delegated agents can differ. Set independent provider limits and alerts.
-- Verify session handling, origin checks, room membership, participant scope, escaped rendering and refusal paths after any endpoint change. Keep the desktop service on loopback. Test phone access separately under PHONE.md.
-- Back up before changes. Verify an encrypted off-device restore, local file permissions and rollback on the target machine. Check that logs, receipts and screenshots sent outside the machine contain only approved data.
-- If a real credential leaks, disable the connection, revoke or rotate the credential with the issuer, inspect usage and relevant logs, then review exposure in history, clones and artifacts. Removing a file does not revoke a key.
+- **Source.** Inspect the staged files and the entire outgoing history. Run [the local checks](ENGINEERING.md) and both [dedicated scans](../SECURITY.md) on a full clone. Check bundled dependencies and pinned actions separately. Record anything you couldn't check.
+- **Costs.** Verify that direct API calls start disabled. Before enabling one, set a rolling 24-hour limit and a reservation per call. Configure limits and alerts with the provider too. An estimate can miss tool use or work delegated to another agent.
+- **Access.** After changing an endpoint, test the session, origin, room membership, participant permissions, output escaping and rejected requests. Keep the desktop listener on loopback. Check [phone access](PHONE.md) separately.
+- **Recovery.** Back up before changing the installation. Restore an encrypted copy from another device. On the target machine check file permissions and rehearse rollback. Inspect logs, receipts and screenshots for private data before sharing.
 
-## Release blockers
+## When to stop
 
-Stop on unverified receipts, stale authorization, unexplained charges, a failed recovery comparison, missing production evidence or a secret finding. Do not automatically retry a request with unknown completion. No hosted deployment or public reporting endpoint is configured by these instructions.
+Hold the release if you find a secret, a stale approval, an unverified receipt, an unexplained charge, a failed restore comparison or missing evidence for a production claim. If a request might already have reached a provider, check its status before you retry.
+
+If a credential leaks, disable the connection and revoke or rotate the credential with its issuer. Check usage and logs, then trace where it appeared in history, clones and build artifacts. Deleting the file leaves the credential active.
+
+These steps set up neither hosting nor a public reporting endpoint.

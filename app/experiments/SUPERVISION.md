@@ -1,26 +1,26 @@
 # Supervised assignments
 
-Use a narrow brief for a quick review. Use this trial for a larger contribution with a reviewable diff. A worker can be any provider. Choose the participant for the task. Its name never grants permission.
+If you want a second opinion, send a short review question. If you want to inspect a proposed change line by line, use this trial. The model returns replacement text and the controller builds a patch.
 
-## What to include
+## Write a brief someone can check
 
-Give the worker the desired outcome, a reason it matters, measurable acceptance checks and explicit exclusions. Include the complete text of the editable targets and only the directly relevant reference material. A small interface description, an example of the expected output, or an approved test case often provides enough context. A short invariant such as “Stop must prevent pending publication” can save a round of questions.
+For example, ask the worker to change the **Incomplete** message in `labels.txt` so a reader knows to start a new request. Require every other label to stay the same. Include the current file and any rule the worker needs to apply.
 
-Start with a few selected files. The trial accepts up to four editable targets, twelve files in total and 64 KiB of encoded brief. Every input must be an individually declared ordinary text file. The path and content restrictions in assignment_envelope.py still apply. No directory grants. Give a fresh, human-reviewed example in place of a private test, deployment manifest or personal transcript. Keep credentials, provider sessions, unrelated work and authority to operate outside the assignment on the controller side.
+The limit is four editable files, twelve files total and 64 KiB for the encoded brief. Name each ordinary text file separately. The controller accepts no directory grants. [The intake rules](../assignment_envelope.py) also restrict paths and contents.
 
-## Where to check in
+Use a small invented example in place of a private test, deployment manifest or transcript. Keep credentials, provider sessions and unrelated work on the controller side.
 
-1. The controller captures a stable baseline in a new local repository. Review the packet before sharing it. The first response is a short plan with the exact target list and all acceptance check numbers. A missing-context request ends the assignment. The controller never looks up a file named in a response.
-2. Inspect the plan and exact second packet locally. When the plan is sound and within the approved scope, a trusted reviewer releases the proposal step once. No recurring requests for permission inside that step. Only the reviewer can invoke approval. A digest is a consistency check, never proof of identity or a password.
-3. Inspect the returned patch and test it separately under containment before applying it. Each approved path must change, and all other paths must remain untouched. A different source revision, target list, worker, or missing reference requires a new run. No automatic retries.
+## Three points to check
 
-Use these messages for a reviewer-facing summary.
+1. **Before sharing.** The controller creates a baseline in a new local repository. Check the outgoing text. The worker's first reply must name the exact targets and address every numbered acceptance check. If it asks for more context, the run ends. The controller won't open a file just because a reply named it.
+2. **Before the proposal.** Inspect the plan and the exact second request. Only a trusted reviewer can release it, once. A matching digest tells you whether the contents changed. It can't identify the reviewer.
+3. **Before applying.** Check that every approved target changed and nothing else did. Test the patch separately in an isolated environment. If the revision, targets or worker changed, or a reference is missing, start a new run. There are no automatic retries.
 
-| State | Meaning |
+| Status | What to do |
 | --- | --- |
-| Incomplete | A reviewer must start a new request to add information. |
-| Stopped | Pending work cannot publish. Check earlier work or sent messages separately. |
-| Ready for review | A proposal is available. Nothing has been applied. |
+| Incomplete | Start a new request if the worker needs more information. |
+| Stopped | Pending work can't publish. Check what went out before Stop. |
+| Ready for review | Inspect the patch. Nothing has been applied. |
 
 ## Local exercise
 

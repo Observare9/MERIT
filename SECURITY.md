@@ -1,17 +1,27 @@
 # Security
 
-MERIT is an experimental desktop application. Use sample data while evaluating it. Keep the desktop on loopback and leave billable connections disabled until you understand the route.
+MERIT is a desktop prototype. Try it with made-up data. Keep the desktop listener on loopback and leave paid connections off while you get familiar with the app.
 
-The offline demo gives the specialist a fixed prompt. That check covers the prompt alone. A native client may have its own permissions, credentials, tools and history. [Experiment 1](docs/experiment-1.md) tracks the independent checks on process and network behavior.
+## What leaves the machine?
 
-## Reporting a problem
+The [offline examples](docs/replay.md) work without an account. A live discussion sends the question and subsequent replies to the selected participants. A native client may also have access to its own history, credentials and tools.
 
-Contact the maintainer privately. Send the affected revision, steps using invented data and the result you expected. Keep real prompts, tokens, local addresses, journals and screenshots of signed-in accounts out of public issues. If a credential was exposed, revoke it with the issuer and review usage immediately.
+In the [specialist test](docs/handoff.md), MERIT checks exactly which text it hands the specialist. That test can't tell you what else a native client can read. [Experiment 1](docs/experiment-1.md) tracks the separate Windows process and network checks.
 
-## Before any public push
+## Report a problem privately
 
-Read the full outgoing diff and its commit messages. Check the author and committer identities. Use a full clone and trusted tools. The index and history checks catch a limited set of patterns. They can miss private information.
+Tell the maintainer which revision you used, how to reproduce the problem with invented data and what you expected to see. Leave real prompts, journals, tokens, local addresses and account screenshots out of public issues. If a credential leaked, revoke it with the issuer and check recent usage immediately.
 
-From the repository root, run `python -B app/preflight.py --scan --trivy-cache PATH` with verified Gitleaks and Trivy binaries and an existing Trivy database. Replace PATH with the cache directory. A missing scanner or database leaves the check incomplete. The dependency check covers the optional pinned DBOS lab packages. Review other build tools and services separately.
+## Before publishing
 
-Inspect untrusted contributions before executing code from them, including their proposed checks. See the [desktop security notes](app/SECURITY.md) for the release checklist and [assignment rules](app/ASSIGNMENTS.md) for worker scope.
+Review the outgoing diff, commit messages, authors and committers. A scan can miss a private note or an unfamiliar credential format. Inspect contributions and any proposed tests before you run them.
+
+From the root of a full clone, use verified copies of Gitleaks and Trivy. Replace `PATH` with the directory containing the Trivy database cache.
+
+```sh
+python -B app/preflight.py --scan --trivy-cache PATH
+```
+
+Gitleaks checks the history of the current commit. Trivy scans a copy of the committed files for secrets and vulnerabilities. MERIT also checks that Trivy found every pinned package in the optional DBOS lab. Review external services and build tools separately. A missing scanner or database leaves the check incomplete.
+
+[Desktop release checklist](app/SECURITY.md) · [Worker permissions](app/ASSIGNMENTS.md) · [Threat model](app/THREAT_MODEL.md)

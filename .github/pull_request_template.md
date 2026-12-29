@@ -1,19 +1,19 @@
-## Change and reason
+## What changed?
 
-Describe the user-visible behavior, affected boundaries and why this change is needed.
+What could you reproduce before this change? What should happen now? Mention any change to who receives data, what gets saved or what can run.
 
-## Evidence
+## How did you check it?
 
-- [ ] Record the commit and exact commands, results and skipped checks.
-- [ ] Include a regression that fails before the fix.
-- [ ] Check the staged manifest and review the complete diff for private data.
-- [ ] Exercise failure, restart and stale-state handling where relevant.
-- [ ] Report simulated results separately from live observations.
+- [ ] Include the commit ID, commands, results and any checks you skipped.
+- [ ] For a bug fix, show the test that failed before the fix.
+- [ ] Check the file inventory and read the full diff for private data.
+- [ ] Where relevant, try a failure, a restart and a late reply.
+- [ ] Distinguish simulated inputs from observations on a live system.
 
-## Rollback
+## How would you undo it?
 
-Identify a compatible build, the journal copy used for validation and any irreversible effects. Do not attach journals or credentials.
+Name the compatible build and the backup you used to check recovery. Flag anything a rollback can't undo. Keep journals and credentials out of the review.
 
-## Owner decision
+## What still needs a decision?
 
-List open issues. Merge, deployment and public visibility are separate decisions.
+List open questions. Approval to merge covers neither deployment nor public release.

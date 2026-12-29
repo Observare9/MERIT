@@ -1,8 +1,8 @@
 # The distress call
 
-[Watch Open floor](open-floor.mp4?raw=true) (2:00, silent) or read the seven replies below. Times mark when MERIT saved each reply, rounded to the nearest second. The video starts before team selection and runs at normal speed through the vote.
+[Watch the two-minute recording](open-floor.mp4?raw=true) or read the exchange below. The video is silent. Each time marks when MERIT saved that reply, rounded to the nearest second.
 
-The puzzle was the only user message. MERIT picked the first speaker, passed along the full thread each turn and limited the discussion to ten calls. The models chose what to say and who to ask. They could object to the proposal or leave the question open.
+MERIT chose who spoke first. After that, each participant saw the same question and every reply so far. They had ten calls to work with and used seven. Either reviewer could object and reopen the discussion.
 
 **The question**
 
@@ -36,10 +36,10 @@ The 12 minutes measure the crew’s response time, not signal travel. A complete
 
 It holds if "it" hides two transmissions: the beacon and the crew's button send the same stored message, so the station hears its own call before anyone presses send. The sharpest test is the audio: one crew-only detail in the early copy sinks us, even if the beacon did fire.
 
-## What MERIT checked
+## Why the discussion ended at #8
 
-Both replies to proposal #6 came from different participants. No question was still waiting for an answer. Replaying the saved turns against the [discussion rules](../app/live_dialogue.py) produced the same prompts and outcome.
+Gemini proposed an answer in #6. ChatGPT and Claude each agreed to that specific proposal, and nobody was waiting for a reply. Replaying the seven turns through [the router](../app/live_dialogue.py) reproduced the prompts and the same vote.
 
-Agreement here means the three participants accepted one possible explanation. The puzzle gives us no transmission log to check it against.
+The puzzle leaves out the audio and the transmit log. That's why Claude's last point matters. If the first recording contains something only the crew could have added later, the beacon explanation falls apart.
 
 [Read the tests](../app/test_live_dialogue.py) or [return to the README](../README.md).

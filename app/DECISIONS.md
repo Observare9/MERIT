@@ -1,10 +1,16 @@
 # Decision review in MERIT 0.15
 
-**Internal preview.** A live desktop run completed three independent reviews, three critiques, three ballots and three follow-up challenges. The vote stayed at two approvals and one revision. A second review stopped with three requests in progress. All three replies arrived late. Reopening the desktop and restoring a local backup preserved both outcomes. Physical power loss and off-device recovery remain untested.
+**Decision review** records separate reviews, critiques and votes on a proposal you supply. For the chat in which models question one another and write their own proposal, see [Open floor](README.md).
+
+## What happened in two desktop runs
+
+In the first run, three participants reviewed the proposal independently, critiqued one another's reviews and voted. Two approved and one wanted a revision. Each then had a chance to challenge the result. The split held.
+
+In the second run, three requests were still outstanding when the operator pressed Stop. All three replies came back late. Both outcomes survived a restart and a restore from a local backup. Power loss and recovery on another machine remain untested.
 
 ## Stop and recovery
 
-Stop prevents further review sends. It cannot recall a submitted request. The desktop shows provisional progress until it verifies the saved receipts. Expand **Exact prompt** to read an outgoing packet. You can reopen **Decision review** from the conversation toolbar.
+**Stop** blocks further sends. A submitted request can still finish. Progress stays provisional until MERIT verifies the saved receipts. To inspect what went out, reopen **Decision review** above the conversation and expand **Exact prompt**.
 
 The journal records the last committed event sequence when a review stops or a challenge closes. Each has its own boundary. A later reply stays in the local journal for audit. MERIT excludes its entire turn from automatic history, participant handoffs, prompt attachments and participant memory, including previously saved references. The raw local backup still contains the exchange. Copies already exported to other applications remain outside MERIT's control.
 

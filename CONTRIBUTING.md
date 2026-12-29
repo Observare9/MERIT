@@ -1,13 +1,17 @@
 # Working on MERIT
 
-Start with one behavior you can describe in a sentence. For example, "Stop arrived while the specialist was answering, and its late reply reopened the thread." Write the smallest reproduction you can. Use invented text and temporary storage.
+A good bug report tells me where to put the breakpoint. For example, “I hit Stop while the specialist was answering. Its reply came back after Stop and reopened the discussion.” Include the steps, what you expected, and which part you could reproduce. Use made-up prompts and a temporary journal.
 
-## One change at a time
+For private reports, follow [Security](SECURITY.md).
 
-1. Branch from a clean `main` with `git switch -c fix/late-reply`. Use a name that describes your change.
-2. Add the regression alongside the code it exercises. Check that it fails for the intended reason. Make the fix, then run the focused tests again.
-3. Stage specific files. Review `git diff --cached` and `git diff --cached --check`. Run the quick check below. Commit one coherent change with a subject that names the behavior. Keep unrelated cleanup on a separate branch.
-4. Run the history check on the commit. Include the commit ID, what passed, what you skipped and how to undo the change in the [review](.github/pull_request_template.md). Review the exact outgoing commits before sharing them.
+## Make one change easy to review
+
+1. Start from a clean `main`. Give the branch a name like `fix/late-reply`.
+2. For a bug, write a test that fails for the reason you saw. Make the fix and run that test again. Keep unrelated cleanup off the branch.
+3. Stage the files by name. Read `git diff --cached` and run `git diff --cached --check`. The quick check below compares the index with the inventory and runs the demo tests. Unstaged changes and unreviewed files will stop it.
+4. Commit the change locally. Check the full history from a clean clone. Include the commit ID, commands, results, skipped checks and rollback steps in the [review](.github/pull_request_template.md). Read every outgoing commit before you share it.
+
+Here's what that sequence looks like for the Stop example.
 
 ```sh
 python -I -B tools/check.py
@@ -15,24 +19,26 @@ git commit -m "Discard a late specialist reply after Stop"
 python -I -B tools/check.py --history
 ```
 
-The example subject is illustrative. Use your own. The quick check requires every tracked edit to be staged and no unreviewed new files. It checks the index, source inventory, contributor links, workflow format and demo tests. History mode also requires a clean, full clone.
+The history check needs a full clone. It also checks the workflow and the links in the contributor guides.
 
 ## When files change
 
-Edit [source-files.txt](source-files.txt) only when paths change. Include new paths explicitly, one per line, sorted by exact spelling. Stage the inventory alongside the files. If a tracked path disappears, review every prior version of it before listing its exact former path in `RETIRED` in [preflight.py](app/preflight.py). Its old contents remain subject to checks. Never retire a secret to clear an error.
+Keep the top level small. The desktop lives in `app/`, experiments in `app/experiments/`, contributor tools in `tools/` and walkthroughs in `docs/`. Add a new result to the page that describes the experiment. Keep personal journals, raw captures and build archives outside the checkout.
 
-Use `app/` for the desktop, `app/experiments/` for repeatable lab work, `tools/` for contributor utilities and `docs/` for the short tour. Put evidence from the same investigation on the same page. Keep raw captures, archives and personal journals outside this checkout.
+If a path changes, update [source-files.txt](source-files.txt) in the same commit. List each path once and sort by exact spelling.
+
+Deleting a file leaves earlier versions in Git. Inspect those versions before adding the old path to `RETIRED` in [preflight.py](app/preflight.py). The scanner still checks their contents. If the file contained a secret, follow the [incident steps](app/SECURITY.md).
 
 ## Before merging
 
-On a trusted Windows checkout with Python 3.14, Node 24 and Git, run `python -I -B tools/check.py --history --full` from a normal terminal. This adds an offline build, desktop tests and recovery rehearsal. A runtime change can alter the expected build fingerprint. Inspect the changed runtime files against the previous commit before updating that expectation in [the launcher](app/experiments/os_launch.py).
+On Windows with Python 3.14, Node 24 and Git, run `python -I -B tools/check.py --history --full` from a normal terminal in a trusted checkout. This builds the desktop offline, runs the tests and rehearses a restore.
 
-Review workflow edits and test changes as carefully as application code. Run the [dedicated scans](SECURITY.md) before sharing. Keep a branch review separate from installing a build. Revert a faulty commit with a reviewed `git revert` and repeat the checks. Reverting code doesn't undo changes to a journal.
+If a runtime change alters the build fingerprint, compare the changed files with the previous commit before updating [the launcher](app/experiments/os_launch.py). Review changes to tests and workflows too. Run the [dedicated scans](SECURITY.md) before sharing.
+
+Merging a change and installing a build are separate decisions. A reviewed `git revert` can undo the code change. To undo changes to the journal, you'll need the matching backup. Repeat the checks after a revert.
 
 ## Examples and attribution
 
-I use AI assistants for implementation, review and research. ChatGPT helped build and test the reader. Gemini and Claude reviewed the handoff design and suggested counterexamples. Hermes reviewed the earlier walkthrough. The recorded discussions use invented problems, with the instructions and generated answers available separately. The scripted tests still use fixed answers so a change in routing is easy to spot.
+I use AI assistants for implementation, review and research. ChatGPT helped build and test the offline reader. Gemini and Claude reviewed the handoff design and suggested cases that could break it. Hermes reviewed an earlier walkthrough.
 
-Before adding an example, review every prompt and reply, including the last one. Use invented facts. Omit account identifiers, raw journals and provider credentials. Explain the source, how much guidance was given and what the checks can establish. Review the complete diff before updating the regression digest in [the reader tests](tools/test_conversations.py).
-
-The screenshot is pinned by its exact contents. Inspect it at full size and check metadata before changing the current digest in [check_index.py](app/check_index.py). Keep earlier approved hashes for history checks. The scripted GIF was retired. A matching digest identifies bytes, not permission to share them.
+The [Open floor transcript](docs/open-floor.md) preserves the question and seven replies from a live discussion. The [offline reader](docs/replay.md) reconstructs prompts for nine different runs. The [routing test](tools/demo.py) uses fixed replies so you can reproduce a failure without calling a model.

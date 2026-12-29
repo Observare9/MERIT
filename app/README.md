@@ -1,13 +1,34 @@
-# MERIT • desktop and Travel
+# MERIT desktop and Travel
 
-Engineering preview. Run the desktop commands here from this folder. See the repository README for the offline demo. Run `python -B build_icons.py` once in a fresh checkout to generate desktop and web icons. Packaged builds include the icons. Run `python -B -m unittest -q` to test locally. The repository defines checks for pull requests and changes to main.
+For a first look, [watch a discussion](../docs/open-floor.md) or [open nine saved runs offline](../README.md). The Windows desktop runs live chats. Travel is the separate portable client.
 
-## 0.15.0 engineering preview
+## Start from a clean checkout
 
-### Verify a clean checkout
+Run these commands from `app/` with Python 3.14.
 
-Run `python -B build_icons.py` followed by `python -I -B experiments/os_launch.py --check` before using the experiment launchers. Both commands run locally. The first generates missing icons. The second checks the exact runtime files and served assets. An existing checkout may retain older icons. Keep any customized files and compare with a fresh checkout if the fingerprint differs. Do not change the expected fingerprint just to clear a failed check.
+```sh
+python -B build_icons.py
+python -I -B experiments/os_launch.py --check
+```
 
+The first command builds the icons that come with a packaged release. The second checks the runtime files and web assets against the expected build fingerprint. Both run locally. If the fingerprint differs, keep any local changes and compare with a fresh checkout before changing the expected value.
+
+On Windows, open **Open-MERIT.pyw** to use a browser tab. For a standalone window and shortcut, run **Install-MERIT.cmd**. The [engineering guide](ENGINEERING.md) covers the full test suite. For the local Python tests, run `python -B -m unittest -q`.
+
+## Run the discussion from the video
+
+1. In **Settings → Connections**, check which accounts or local models are available. On the home screen choose **Build a team**. Select three to five participants and click **Start chat**. Open floor supports ChatGPT and Claude plan connections, Gemini through Antigravity, and local Ollama models.
+2. Leave the destination on the team. Select **Open floor**, or start your message with “Talk to each other.” Try the [space station question](../docs/open-floor.md). Use up to 1,600 characters and leave attachments, library search and skills off.
+3. Press Enter to review who will see the conversation. The default limit is ten calls. You can choose six to fifteen. Check the participants and their effort settings before selecting **Start discussion**. If Gemini is in the room, read the Antigravity notice first. The native client can use its own tools, history and model selection.
+4. Expand **Prompt and raw reply** under a turn to see the exchange. To correct a detail, type in the same chat. Everyone sees the correction on their next turn. A reply already in flight stays on record but doesn't count toward the revised answer.
+
+MERIT sends the opening question and the discussion so far to each speaker. Earlier chat messages stay out. This mode excludes direct paid API connections. Live turns can still use subscription quota.
+
+When a model asks another participant a question, MERIT gives that participant the next turn. Once the questions are settled, a participant can propose an answer. Everyone else must agree to that same proposal. An objection reopens the discussion. If the group runs out of calls, the result stays unresolved. **Stop** prevents further turns, though a request already sent can finish.
+
+For two participants, choose **Live discussion**. In a larger eligible room the separate control is called **Two peers + task**. That's the mode to use when a specialist should see only one approved assignment. In Open floor everyone sees the discussion.
+
+## Desktop features in 0.15.0
 
 ### Windows isolated text preview
 
@@ -24,21 +45,33 @@ For an isolated team review, choose **Build a team** with two checked ChatGPT mo
 Open the globe beside **Add context**. The panel starts inside the chat. Select **Open side panel** to keep the composer beside it. Under 710 pixels the expanded panel uses the full width. **Try a sample** runs locally without contacting a website or a model.
 
 * **Reader** fetches a signed-out text copy of a public HTTPS page. Open a chat first. Links and Activity are separate drawers. Back and Forward revisit the copies held in memory. Closing the browser clears the room’s Reader session. **Use in chat** lets you edit a short excerpt before saving it to the local library and attaching it. Review it before sending. Page text can contain misleading instructions.
-* **Ask to navigate** previews eligible link labels. One participant can propose a same-site link. Optionally transfer that role once, or select up to two independent checks. The named recipients get the goal and link labels once each. Page titles, labels and text can contain private information. MERIT does not add the page body, URL field or history to these requests. Direct paid APIs are excluded. Native Antigravity requires explicit consent and can retain its own history. Reviews can take up to 32 seconds. The one-link approval expires 60 seconds after the original grant. Check the full destination before selecting **Open once**. An alternative pick appears under **Different picks**. Stop invalidates pending results and interrupts an active Reader connection. After handoff, a model may still receive a request. If delivery is uncertain, check Reader Activity before sending again. Its notices last only for the current Reader session.
+* **Ask to navigate** lets one participant suggest a link on the same site. You can hand that job to someone else once or ask up to two others to check the choice. Review the details below before sharing.
 * **Live** opens an approved site in an isolated frame in compatible desktop browsers. Some sites refuse embedding. The address identifies the initial page. Switch to Reader for shareable text. Live interactions stay with you.
 * **Screen** previews a display you select using the system picker. It stays local, silent and outside the chat. Stop the preview at any time. It ends on hide, room change or after five minutes. Models cannot see it or operate the computer.
 
-If an older service is running, save drafts and wait for active turns to finish. In **Settings**, select **Quit MERIT**, then reopen **MERIT.exe**. Refreshing the page alone does not reload Python. Check any session-only connections after restart.
+#### What a link reviewer sees
 
+Each selected reviewer gets the goal and eligible link labels once. Look for private details in labels and page titles. MERIT leaves the page body, URL field and history out of the request. This feature excludes direct paid APIs. Antigravity requires your approval and can retain its own history.
+
+Reviews can take up to 32 seconds. Your original approval expires after 60 seconds and covers one link. Compare **Different picks** and check the full destination before you choose **Open once**.
+
+**Stop** interrupts an active Reader connection and invalidates pending results. A model may already have received a request. Check Reader Activity before resending. The notices disappear when the Reader session ends.
+
+### Switching builds
+
+If an older service is running, save drafts and wait for active turns to finish. Choose **Settings → Quit MERIT**, then reopen **MERIT.exe**. Refreshing the browser leaves the old Python process running. Check session-only connections after a restart.
+
+### The two-model shortcut
 
 Choose **Team chat** on desktop for a fresh room with ChatGPT and Gemini. Hover over the shortcut to see the selected versions. If either connection is missing, reconnect it or use **Build a team** to choose a different group explicitly. Existing rooms keep their members. Claude remains available for manually selected tasks.
 
-In **Team chat**, ask normally. In the default pair, ChatGPT drafts and Gemini reviews. Check the recipients and approve Gemini once before sending. Gemini may have access to native tools and history. Use a custom team for other assignments. The conversation shows one result. Open the row above it for the work, original prompts, individual replies and tools. An agreement names the two models that approved the same text. A split review keeps the concern visible.
+In the default pair, ChatGPT drafts and Gemini reviews. Check the recipients and approve Gemini once before sending. Gemini may have access to native tools and history. Use a custom team for other assignments. The conversation shows one result. Open the row above it for the work, original prompts, individual replies and tools. An agreement names the two models that approved the same text. A split review keeps the concern visible.
 
 | What you want | What to do | Requests |
 | --- | --- | --- |
 | One model | Choose a model or address it directly | One |
 | One team answer | Type in Team chat with Auto selected | Two for the default pair |
+| Follow-up questions and a vote | Choose **Open floor** in a team of three to five | Set a cap of 6–15 calls, default 10 |
 | A separate check | In a custom three-person room, select **Include a check** or ask all three models to weigh in | Up to four including the independent check |
 | Another question while the team works | Type and send to the indicated teammate | One more call at a time |
 
@@ -149,7 +182,7 @@ Python owns dispatch and persistence. TypeScript drives the desktop health and b
 
 ## Working with a team
 
-The model menu shows who is in the room. **Auto** selects a lead and reviewer when two eligible text models are available. Choose **Ask everyone** for independent replies or **Discuss together** for separate openings and rebuttals. Tap the line under the composer to preview recipients, context and call count before you decide. Ctrl or ⌘ + Enter also opens a preview.
+The model menu shows who is in the room. For a draft and a second opinion, **Auto** selects a lead and reviewer when two eligible text models are available. Choose **Ask everyone** for independent replies or **Discuss together** for separate openings and rebuttals. Tap the line under the composer to preview recipients, context and call count before you decide. Ctrl or ⌘ + Enter also opens a preview.
 
 Type your follow-up while answers arrive. You can send it when that round finishes. A different chat can run at the same time. The sidebar marks working rooms and replies you have not seen. Drafts stay in this window while you switch chats. Save important text before reloading.
 
@@ -210,9 +243,13 @@ For separate replies from each participant, select **Ask everyone** in the model
 * **Discuss together** requests one opening and one rebuttal per model. Each rebuttal uses the opening round. Five participants means up to ten calls.
 * **Everyone except Claude, respond** previews the remaining group. Addressing a subset controls this turn. Shared history can still be visible on later requests in this room. Use a separate chat for private material.
 
-Only current participants are eligible. A participant’s response cannot trigger a new request. MERIT prepares each opening prompt before sending any of them. Up to three requests can be active at once. Keep the tab open through a discussion. A reload ends the browser queue. On the updated desktop service, the same tab can check saved receipts for an interrupted round. There is no automatic resend. Each outgoing request can use quota. Previews are required for groups over eight calls, native agents, paid APIs, Hermes, unavailable members, attached context, exclusions and enabled library search.
+These group commands use the current room members. MERIT prepares all the opening prompts before it sends any of them and runs up to three requests at once. A reply can't add a round to this plan. Use **Open floor** if you want one participant to ask another a follow-up.
 
-### Live discussion on the desktop
+Keep the tab open. Reloading clears the queue in the browser. If a round stops halfway, check the saved receipts in the same tab before trying again. MERIT won't resend automatically. Each request can use quota.
+
+MERIT asks you to preview the round if it exceeds eight calls or involves native agents, paid APIs, Hermes, unavailable members, attached context, exclusions or library search.
+
+### Live discussion with two peers
 
 In a selected room with two eligible connections, type two separate directions such as “Mira, propose a schedule. Rio, check the constraints.” Use names from the room. Start each direction with a name followed by a comma or colon. MERIT opens a review before either connection receives a request. Check the assignments and shared question. You can swap the opening speaker. Closing the review leaves the draft in place. For ambiguous wording, choose **Live discussion** and fill the fields yourself.
 
@@ -228,7 +265,7 @@ Developers with the local Qwen model installed can run `python -I -B experiments
 
 Run **Install-MERIT.cmd** once from the project folder. It compiles the included Windows launcher with the system .NET Framework compiler, creates a per-user MERIT desktop shortcut and opens the app. Leave the files together. Double-click **MERIT.exe** to open a standalone Edge or Chrome app window. A default browser tab is used if neither is available. Python 3.11 or later is required. Closing the window leaves the local server running. Use **Settings → Quit MERIT** to end it.
 
-The Windows app uses **http://127.0.0.1:8768/**. With the updated server running, enter **http://merit.localhost:8768/** in a browser that resolves .localhost names to loopback. This redirects to the same local journal. An older session already on that port needs a restart for the alias. This does not set up public DNS, remote access or a service that launches at login. Separate key-setup sessions may use a different port.
+The standalone Windows app uses **http://127.0.0.1:8768/**. With the updated server running, enter **http://merit.localhost:8768/** in a browser that resolves .localhost names to loopback. This redirects to the same local journal. An older session already on that port needs a restart for the alias. This does not set up public DNS, remote access or a service that launches at login. Separate key-setup sessions may use a different port.
 
 ## 0.8.1 · Sending messages
 
@@ -250,10 +287,12 @@ See [DESIGN.md](DESIGN.md) for the research, native memory boundaries and a repr
 
 ## Your first team
 
-1. Open **Settings → Connections**. On normal desktop launch MERIT reuses recognized Claude model names from existing local chat memberships unless you configured a specific list. In **Antigravity → Review access**, check the saved version list before enabling it. Choose **Load Gemini versions** on first use or to refresh the list. This starts a native session without sending a prompt. The desktop remembers these IDs in the excluded data folder for the next time you enable Antigravity. Refresh after changing accounts or losing access to a model. The CLI checks each selection when sending. Some entries are provider-defined orchestrators. Provider defaults can change between calls.
-2. Choose **New chat → Handpicked** to search versions, or **Glass House** to include all currently enabled choices. A team can have several eligible participants and only one recipient for a particular message.
-3. Select a name below the message field to address one model. Other members can still receive shared history later. Use a separate Handpicked chat for private work.
-4. Use **Effort** to change a model’s requested level for future sends in this browser tab. **Apply and assign roles** lets you specify a lead and a reviewer with separate instructions. Roles apply to the next team request. **Auto** uses local routing rules. Native leads require explicit selection. Native reviewers and leads require approval. An agent turn limits the chain to two calls. Metered APIs and Hermes require a direct choice.
+1. Open **Settings → Connections**. MERIT reuses Claude model names that it recognizes from existing chats unless you configured a list.
+2. In **Antigravity → Review access**, check the saved versions. Choose **Load Gemini versions** on first use and after an account or access change. This starts a native session without sending a prompt. MERIT saves model IDs in the local data folder, outside Git. The CLI checks each choice when sending. Some IDs refer to provider-managed groups whose defaults can change between calls.
+3. Choose **New chat → Handpicked** to select specific versions. **Glass House** includes all currently enabled choices. To address one participant, click the name below the message box. Others may still see shared history later. Start a separate Handpicked chat for private material.
+4. **Effort** sets the level you request on future sends in this tab. **Apply and assign roles** lets you give a lead and reviewer separate instructions for the next team request.
+
+In **Auto**, MERIT picks recipients locally. Select native leads yourself and approve any native lead or reviewer. A native agent limits this review to two calls. Choose metered APIs or Hermes directly.
 
 ## Chats and projects
 
@@ -261,12 +300,15 @@ Choose **New chat → Handpicked** to lock a conversation to one or more connect
 
 Use the model button under the composer to open ChatGPT, Claude, Gemini, Vagabonds or Harness Link. A direct selection makes one call. The first direct model send in a blank chat fixes membership. Older chats and notes created outside these rooms retain their original per-model recall and manual selection. Imported journal chats are read-only for model access. **Chat actions → Change participants** starts a fresh chat. **Ask about adding expertise** drafts a question that you review before sending. It never invites a model.
 
-Choose **Auto route** for a team. MERIT picks an eligible plan or local lead. Profiles matching the connection ID, model ID or display name can supply your own acceptance records and estimates. Cold starts use task and model class heuristics. The optional preview shows the proposed participants and call limit. Its default depth varies by task. A reviewer sees the same initial message plus the draft. A third call is possible only for an explicit issues verdict, within the selected review depth and route limit. An oversized prose draft in a two-call review may use marked excerpts with the proportion shared. A partial review cannot trigger a revision. If the complete review is required or the text cannot be shortened safely, the original draft stays in the journal. Uncertain responses stop the review chain. Keep this page open during a run. Each individual call can still consume substantial provider usage. A browser interruption can leave a provider working, so check saved receipts before retrying. No agent can add recipients by writing instructions in its answer.
+With **Auto route**, MERIT chooses a lead from the eligible subscription and local models. It uses task and model categories until it has more information. Profiles can supply acceptance records and estimates by connection ID, model ID or display name. Preview the participants and call limit before sending. The default review depth depends on the task.
+
+The reviewer gets your message and the draft. A third call requires an explicit finding of issues and enough room under both limits. If a draft is too long for a two-call review, MERIT may mark excerpts and show how much it shared. A partial review can't start a revision. If the review needs the whole draft or shortening would lose essential text, MERIT keeps the original in the journal.
+
+Keep the page open. Each call can consume provider quota, and closing the browser can leave a request running. MERIT stops the review if it can't confirm a reply. Check the saved receipts before retrying. An agent can't add recipients by naming them in an answer.
 
 Native reviewers require a separate checkbox. Metered API routes and the optional [Hermes link](HERMES.md) require direct selection. A fresh Hermes environment requires a fresh **Connect-Models.pyw** session. Local and subscription modes apply to individual servers. Avoid mixing different versions against one database and restart any old MCP clients.
 
 **Skills** and the star by the message box pin a reviewed workflow while this chat is open. The nine bundled workflows include repository inspection, skill review, independent verification, bug fixing, research, interface critique, threat modeling, benchmarking and editing. These are text instructions with acceptance checks. They cannot grant tools or change permissions.
-
 
 ### Continue in a provider app
 
@@ -278,7 +320,9 @@ Membership matches connection and model. ChatGPT also checks its registration, l
 
 ### Device access and icons
 
-The browser tab has a MERIT icon. For a separate taskbar or home screen icon, use the browser’s **Install app** or **Add to Home Screen** command where supported. Bookmark the stable local address as MERIT. The launcher prefers port 8766, then 8768 when 8766 is busy, then a free port. The Windows shortcut launcher can reopen the latest matching subscription session. Use [PHONE.md](PHONE.md) for private HTTPS access from other devices. Do not publish the desktop listener. If you only want the address available to you, use private DNS and access controls. Public certificate transparency logs can still disclose an HTTPS hostname.
+For a taskbar or home screen icon, use **Install app** or **Add to Home Screen** if your browser offers it. The Windows app uses port 8768. The graphical browser launcher can reopen a matching session. When it starts a new one it tries 8766, then 8768, then an available port. Bookmark the address that actually opened.
+
+Keep the desktop listener private. For another device, follow the [phone guide](PHONE.md). Use private DNS and access controls if the address must stay private. Public certificate transparency logs can disclose HTTPS hostnames.
 
 The Python desktop service runs with Python 3.11+ and SQLite FTS5. On Linux or macOS use **python3 desktop.py**. The saved ChatGPT profile and reviewed native agent binaries in this build target Windows. Use the private companion to reach your PC’s journal from another OS. It has its own model inventory. The offline Travel file is a separate workspace without the desktop team features.
 
@@ -315,17 +359,22 @@ The separate command-line server and phone companion can still use the following
 
 **Settings → Models** lists connections. **Options** shows effort choices per model. Default delegates to the provider. Unsupported combinations can fail. Check the reported model and effort on replies or in **Usage**. Unknown means unreported. Selection of an alias or the Claude Code default can resolve to different versions over time. Private history is keyed by the configured provider and model name within a chat. Use a new chat when changing accounts or aliases, or turn recent history off. Neither the model chooser nor applications on your machine provide account-level isolation.
 
-In **Voice room** choose a participant or check several recipients for one turn, then send. Only the visible text goes to the selected models. No previous conversation or other replies are included. Turn delivery can proceed in parallel. Closing the room stops listening and readout, but an already sent request may finish and incur usage. Avoid re-sending an uncertain request. Local speech recognition requires browser support and an installed language pack. Say one unique name first, for example “Qwen, what is the next step?” A name collision requires manual selection. Use **Read aloud** for a local system voice.
+In **Voice room**, choose one or more recipients for a single turn. Each gets the visible text. MERIT leaves earlier messages and other replies out. Requests can run in parallel. Closing the room stops listening and readout. A request already sent can still finish and incur usage. Check its status before sending again.
+
+Local speech recognition needs browser support and an installed language pack. Start with a unique name, for example “Qwen, what is the next step?” If two names match, select the recipient yourself. **Read aloud** uses a local system voice.
 
 **Hermes** is a manual handoff in the destination menu. Review the text and paste it into a private Hermes chat. No credentials, schedules, tool execution or Discord connection are provisioned. For a future radio node, keep push-to-talk and wake-word recognition on the node, require an authenticated link to reach this server, and provision a private local index and model on the node if the link can fail. Anyone in earshot or on the radio channel could hear a reply. Keep sensitive history off radio.
 
 ## Import and find old chats
 
 1. Download account exports through the official [ChatGPT](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data), [Claude](https://support.claude.com/en/articles/9450526-export-your-claude-data) or [Gemini](https://support.google.com/gemini/answer/16920332) export flows. Choose Gemini Apps under My Activity when available. Choose JSON as the Google activity format. Select the ZIP or extract just the conversation JSON files privately. Keep the original files.
-2. Choose **Private archive → Import history**. Use the source picker to select ZIPs, native session JSONL, a standalone Hermes state.db backup, memory Markdown files or exported text. Each browser upload is limited to 64 MiB. Supported inputs include ChatGPT active branches, Claude conversation exports, Gemini activity JSON where available, generic JSON or JSONL and plain text. Generic JSON accepts a title and messages with role and text. Tool traces, private reasoning, attachments and alternate ChatGPT branches are excluded. Export formats vary. Check import counts. Changed conversations can appear as distinct versions.
-3. Use **Ctrl K** or **Private archive** to search. Private matches are local, lexical and ranked. Keyword search matches within one message or title. Copy a passage manually to include it in a conversation. Existing copies remain in that chat if you remove the archived item. Raw imports are excluded from automatic model context, MCP, phone access and portable exports. The underlying SQLite file is plaintext.
+2. Choose **Private archive → Import history** and select the source. You can import ZIPs, native session JSONL, a standalone Hermes `state.db` backup, memory Markdown or exported text. The limit is 64 MiB per browser upload.
+3. Check the import counts. MERIT reads active ChatGPT branches, Claude conversation exports and Gemini activity JSON where available. For generic JSON or JSONL, supply a title and messages with a role and text. Plain text also works. Tool traces, private reasoning, attachments and alternate ChatGPT branches stay out. A changed conversation may appear as another version.
+4. Search with **Ctrl K** or **Private archive**. Results rank local keyword matches within a single title or message. Copy a passage into a chat to share it. Removing the archived item won't remove that copy.
 
-**Privacy when sharing the project.** Run python -B verify_release.py with a new output ZIP path outside the project directory. The packager includes only named source files, fixtures and docs, and verifies a fresh database starts empty. Review and scan the unpacked files, licenses and history before publishing. Start a new repository from the reviewed extraction. Never upload the working directory, an existing journal, local exports, keys, account settings or an unreviewed Git history.
+The SQLite file stores the archive in plain text. MERIT excludes raw imports from automatic model context, MCP, phone access and portable exports.
+
+**Privacy when sharing the project.** Run `python -B verify_release.py` with a new output ZIP path outside the project directory. The packager includes only named source files, fixtures and docs, and verifies a fresh database starts empty. Review and scan the unpacked files, licenses and history before publishing. For a source contribution, follow [the repository checks](../CONTRIBUTING.md). Never upload the working directory, an existing journal, local exports, keys, account settings or an unreviewed Git history.
 
 **Phone or Mac access.** See [PHONE.md](PHONE.md) for the optional single-account Tailscale connection. The companion process shares stored chats and library documents. Active requests and temporary model settings belong to the process that started them. Desktop setup keys are not automatically shared with the phone process. The Travel file is an independent offline notebook.
 

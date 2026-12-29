@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- In **Open floor**, three to five participants can question one another and vote on a proposal. A correction withdraws the proposal, including votes still on the way. [Watch the seven replies](../docs/open-floor.md).
+- Fixed a [missing question](../docs/handoff.md) in the two-peer workflow. After a specialist replied, both peers could see the answer but had lost the task it referred to.
+- Added an [offline reader](../docs/replay.md) for nine discussions. Open a prompt to see which facts reached the next model.
+
 ## 0.15.0 private preview
 
 - Preserve the original vote during a separately approved challenge. Allow one local decision with evidence and an explicit reason.

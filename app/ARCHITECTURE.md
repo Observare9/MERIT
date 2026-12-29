@@ -1,18 +1,30 @@
-# MERIT 0.6 implementation notes
+# How a reply reaches the chat
 
-The room service persists fixed audiences in SQLite. Each send reserves its request ID and checks room membership in one write transaction before calling a provider. The receipt links the exact message chunks to that recipient. A failed call leaves an uncertain reservation and cannot be retried automatically. Authorizations cover individual calls only. The maximum of three steps is enforced by the browser workflow, not a global account budget. A new user action or another tab can start another workflow.
+For the [three-way recording](../docs/open-floor.md), look at `Circle` and `CircleSession` in [live_dialogue.py](live_dialogue.py). The desktop [draws each reply](web/discussion.js) and shows the request it answers. The server checks who can speak next.
 
-The team planner runs locally. It sends no bids and makes no model requests. The user selects a roster and review depth. Plain text routes inside that roster can run directly. The client requires a preview for added sources and an explicit approval for native team calls. Direct agent follow-ups can use a revocable in-memory grant scoped to the active chat, model, effort and history setting. The selected reviewer sees the lead’s output and is therefore a second opinion, not a blind independent measurement. App-created rooms, project recall, imported history and participant handoffs have separate tests. MCP reads cannot open protected rooms. Legacy clients and copies of the database remain outside this enforcement.
+A useful case to trace is a correction during a vote. Suppose you amend the question while a reviewer is answering. MERIT can still save the incoming reply. Counting that vote would apply the reviewer's answer to a question they never saw. The discussion version changes when you interrupt, so the old vote stays out of the result. See [the interjection tests](test_live_dialogue.py).
 
-Desktop refresh checks a small revision marker and periodically reconciles all state. It pauses in hidden tabs. The canvas consumes actual events and per-tab progress, without additional model calls. The launcher and private companion use separate provider inventories. This release does not provision a public service, grant a VPS access to the journal, install a scheduler or synchronize provider sidebars.
+## Earlier room service (0.6)
+
+These notes describe the older draft and review workflow. Its three-step limit applied to that browser workflow. Another tab or a new request could start a separate review. For current call limits, see [the desktop guide](README.md).
+
+Each room had a fixed list of members in SQLite. Before calling a provider, the service checked membership and reserved the request ID in one write transaction. The receipt linked the message chunks to the recipient. If delivery was uncertain, the reservation prevented automatic retry.
+
+The team planner ran locally. Choosing a team and review depth used no model calls. Text could go straight to a selected participant. Additional sources required a preview, and native team calls required approval. Direct follow-ups could use a temporary grant tied to the chat, model, effort and history settings. The owner could revoke it. The reviewer saw the lead's draft, so the two replies weren't independent.
+
+The tests covered rooms created in the app, project recall, imports and handoffs separately. MCP reads couldn't open protected rooms. Legacy clients and database copies were outside those controls.
+
+The desktop polled a small revision marker and periodically refreshed the full state. Hidden tabs paused. The activity display used actual events and local progress. The launcher and private companion kept separate provider lists. The release didn't set up public hosting, VPS access, a scheduler or synchronization with provider sidebars.
 
 ### Local measurement
 
-An isolated Windows loopback test with 1,000 synthetic chats, one shared roster and two test connections returned a 40-byte revision body compared with 240,399 bytes for the complete state. For 100 timed calls per endpoint after one warm-up, median round trips measured 3.01 ms and 12.53 ms respectively. These measurements cover local state checks only. They say nothing about model speed, inference costs or physical phone performance. Large responses initially stalled intermittently. Pacing Windows writes at 128 KiB boundaries completed all 101 full-state reads in the follow-up run.
+With 1,000 synthetic chats, one shared roster and two test connections, the Windows loopback test returned 40 bytes for a revision check and 240,399 bytes for a full refresh. After one warm-up, the median round trips over 100 calls per endpoint were 3.01 ms and 12.53 ms respectively.
+
+Large responses sometimes stalled. After pacing writes at 128 KiB boundaries, all 101 full reads finished in the follow-up test. This measured local refresh time. It tells us little about inference, cost or performance on a phone.
 
 ## Prior design notes and future requirements
 
-# MERIT • proposed operating design
+### Original proposal
 
 The 0.4 desktop build has a local library, bounded chat context, five workflows, a user-confirmed draft and review flow, opt-in model adapters, offline Ollama support, a portable export and a standalone Travel client. The following sections describe the longer-term service design and release tests. No agent has been granted standing access.
 

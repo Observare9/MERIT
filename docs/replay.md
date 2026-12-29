@@ -24,22 +24,28 @@ No. I see 37/37 HTTP and 34 helper pairs. Zero trace loss and later paired traff
 
 No; 37/37 HTTP and 34 helper pairs do not prove coverage. Two one-sided zero-byte closes are unexplained despite zero trace loss and later paired traffic on reused targets; missing evidence is close causes and expected helper total. Check: per run, independently count HTTP/helper attempts by unique ID, require exactly one pair per ID, and reject duplicates masking a missing attempt.
 
-## How much was scripted?
+## What I gave the models
 
-The monitoring exercise uses invented inputs drawn from [Experiment 1](experiment-1.md). I specified the questions to cover and required a follow-up. The models supplied the wording and the proposed check. This conversation doesn't explain the two closes. It tells me what I'd need to measure next.
+I split the facts from [Experiment 1](experiment-1.md) between two prompts and required a follow-up. The models wrote the replies. Their duplicate-count example gives me a check to run. It doesn't explain the two closes.
 
-The [reader](../tools/conversations.py) includes three other desktop discussions. In the two calendar runs I changed one person's unavailable day from Tuesday to Wednesday. The proposed meeting moved from Wednesday to Tuesday. Open **Instructions** to compare the assignments, then **Prompt** for the text MERIT sent to the next participant.
+The [offline reader](../tools/conversations.py) contains nine discussions. Four used ChatGPT and Gemini. Five used a local Qwen model. The three-way [space station recording](open-floor.md) is separate.
+
+Try the two calendar runs. I changed one person's unavailable day from Tuesday to Wednesday. The proposed meeting moved from Wednesday to Tuesday. Open **Instructions** to compare the assignments and **Prompt** to see what each model received.
+
+Run these from the repo root with Python 3.14. The first checks all nine discussions. The second writes a new file outside the checkout. Pick another filename if it already exists.
 
 ```sh
 python -I -B tools/conversations.py --check
 python -I -B tools/conversations.py ../discussions.html
 ```
 
-Run from the repo root with Python 3.14. Choose a new output filename. The reader uses [MERIT's desktop styles](../app/web/style.css). It doesn't contact a model or open your journal.
+The reader uses [the desktop styles](../app/web/style.css). It opens neither a model connection nor your journal.
 
-## What if I leave the questions up to the model?
+## Does a duplicate buy a sensor another 90 seconds?
 
-I gave two roles different facts about the same sensor. The field technician had the sample time. The monitor operator had the expiry rule. A duplicate came in at second 140. Both roles ran on the same local Qwen model, with separate prompts.
+The sensor took a reading at second 61. A duplicate arrived at 140. With a 90-second limit the reading expires at **151**, so it has 11 seconds left. Reset the clock on delivery and the deadline slips to 230. That's 79 extra seconds for a sensor that could have gone quiet.
+
+I gave the sample time to the field technician and the expiry rule to the monitor operator. Both roles used the same local Qwen model with separate prompts. I varied how much direction they got.
 
 | Run | What I supplied | What came back |
 | --- | --- | --- |
@@ -49,7 +55,7 @@ I gave two roles different facts about the same sensor. The field technician had
 | 7 seconds overdue | I moved the sample from second 61 to 43. | It flagged the reading correctly but gave 134 instead of 133. |
 | Time held back | MERIT withheld the original time until the follow-up. | The timestamp stayed out of the opening question. Both roles still said 140 was past 151. |
 
-A reading taken at second 61 expires at **61 + 90 = 151**. At 140 it has 11 seconds left. Starting the clock on delivery gives it 79 extra seconds. The example grew out of [Sentinel](https://github.com/Observare9/sentinel). All times here are invented.
+The timing problem came from [Sentinel](https://github.com/Observare9/sentinel). The times here are invented.
 
 ### Run it live
 

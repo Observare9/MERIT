@@ -1,14 +1,18 @@
-# MERIT 0.12 · Why use this workspace?
+# Reviewing a decision in MERIT 0.12
 
-The useful test is a decision you would otherwise copy between several apps. Keep the first answer, identify one concrete objection, see how the author responds and leave with a decision you can revisit. A single model remains appropriate for a quick question. The chat never needs an extra call to display activity, compare text or total reported usage.
+A sensor reconnects and sends the same reading twice. The dashboard shows one reading. How would you tell whether it caught the duplicate or simply lost the first message?
 
-## Try a real decision
+This exercise uses the two-model review in 0.12. For the current three-way chat, see [Open floor](README.md).
 
-1. Open a Handpicked chat with two models. Use a public specification or a small, non-sensitive test case.
-2. Ask the lead to propose a minimum viable test. For example, given a telemetry publisher that can retry a reading after a disconnect, what would prove the dashboard counted the reading once?
-3. Assign a reviewer to find a false pass. A useful objection identifies exactly what the proposed test could miss. Choose a limit of two calls or allow a conditional revision if available.
-4. Inspect Compare. A matching answer from another model is not independent evidence. Check the measurement yourself. Preserve the decision and its validation criteria as a checkpoint.
-5. Choose Continue elsewhere and inspect the destination-specific transcript. Only copy it if you want that app to receive it. Shared excerpts already delivered to the chosen participant can appear in that transcript.
+## Try the duplicate reading case
+
+1. Open a Handpicked chat with two models. Use a small, non-sensitive example or a public specification.
+2. Ask the lead for the smallest test that would show the dashboard counted the reading once.
+3. Ask the reviewer how that test could pass even if the dashboard lost the first message. Choose two calls, or allow a conditional revision if available.
+4. Open **Compare**. Look for a measurement you can repeat yourself. Save the decision and what you need to verify as a checkpoint.
+5. Open **Continue elsewhere** and inspect the transcript for that destination. It can include earlier excerpts shared with the participant. Copy it only if you want the other app to receive that text.
+
+Activity, comparison and usage totals take no additional model calls.
 
 ## Native memory boundaries
 

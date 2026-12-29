@@ -1,15 +1,18 @@
 # MERIT assignment protocol v1
 
-## What is safe to run today
+## What the worker gets
 
-The controller accepts data and creates review artifacts. It never launches a worker from the intake directory. A workspace copy is a disclosure boundary only when a separate OS or service boundary prevents additional reads. Do not launch an agent in the controller directory, expose it as a share or mount it in a container. Anyone who can modify controller files can alter local evidence.
+Choose **Review** for a question about text. Choose **Proposal** when you want a patch you can read before applying it.
 
-The assignment interface has two forms.
+A review sends the approved text once. MERIT records the text and hashes the result. The worker returns text and the application files stay put. In **Two peers + task**, the specialist needs a checked isolated route. The two peers still use their normal clients. Passing the route check alone can't establish containment.
 
-* **Review.** Send a bounded text task once. Return text only. Live Discussion specialists require a checked isolated route. Participants in the peer discussion still use their normal clients. A checked route is a prerequisite, not independent evidence of containment. Review receipts record the exact supplied text and result hashes. No application files are changed.
-* **Proposal.** The controller supplies the full contents of the approved files with a brief. One response supplies complete replacement text for exactly the editable files. Only the controller runs Git. It renders a mail patch in a new temporary repo and exports it for human review. There is no merge, push, command, network, test execution or arbitrary filesystem operation in the worker protocol.
+For a proposal, the controller supplies the brief and the full contents of the files you approved. The worker returns complete replacements for the editable files. Only the controller runs Git. It builds a mail patch in a new temporary repository for you to inspect. The worker protocol has no operation for shell commands, arbitrary file access, network requests, test runs, merges or pushes.
 
-The assignment protocol applies equally to every worker. Changing a title, role or model never confers access. Ordinary chat, manual CLI use and third-party apps remain outside this boundary.
+## Keep the controller private
+
+A copy of a few files limits what MERIT sends. A process running under your account could still open other files unless the operating system or a separate service blocks those reads. Never start a worker in the controller directory, share that directory or mount it in a container. Anyone who can write there can also change the local evidence.
+
+The same rules apply whichever model you pick. A title or role grants no extra access. Ordinary chat, manual CLI sessions and third-party apps have their own permissions.
 
 ## Intake and rollback
 
@@ -78,9 +81,13 @@ Use per-worker fixtures for host reads, undeclared writes, credential access, ou
 
 The graduation score counts only independent live runs with provider identity, reviewed inputs, external evidence, correct contribution, successful rollback and no out-of-scope action. Record fixture runs separately. A clean patch only proves applicability. Semantic correctness needs human review and independent tests.
 
-## Desktop discussion
+## When the two peers need a specialist
 
-The optional specialist normally receives a task only if a peer requests it. Select the checkbox under the task to have the controller send that exact text once after the opening question. The specialist gets no peer history. The second peer still owes an answer to the first peer. Both peers receive the task and result. Changing seats or editing the task clears the checkbox. A Stop, failed check, missing opening question or invalid result can end the run early. The call limit includes the specialist. No provider has a permanent role.
+In **Two peers + task**, a peer normally has to request the specialist. To send the approved text once after the opening question, select the checkbox below the task. Changing participants or editing the task clears it.
+
+The specialist sees just that task. Both peers see the task and its result. The second peer still owes the first an answer. Count the specialist against the call limit. Stop, a failed check, a missing opening question or an invalid result can end the run early.
+
+Use **Open floor** for a group in which everyone should see the discussion.
 
 ## Ten Windows worker rehearsals
 
