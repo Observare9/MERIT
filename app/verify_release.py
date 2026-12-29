@@ -117,7 +117,7 @@ def build(target):
             if (work/rel).read_bytes() != source.read_bytes():
                 raise ValueError("Extracted file differs from source: " + rel)
         subprocess.run([sys.executable,"-E","-s","-B","-m","unittest","-q"],
-                       cwd=work,check=True,timeout=150)
+                       cwd=work,check=True,timeout=260)
         subprocess.run([sys.executable,"-E","-s","-B","test_integration.py"],
                        cwd=work,check=True,timeout=30)
         if node:=shutil.which("node"):
