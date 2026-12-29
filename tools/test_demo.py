@@ -48,5 +48,60 @@ class Walkthrough(unittest.TestCase):
         self.assertIn(demo.TASK, first)
 
 
+    def specialist(self, automatic=False, structured=False):
+        room = demo.Dialogue("Goal ONLY-A-B", "Private one", "Private two",
+                             specialist=demo.TASK, require_followup=True,
+                             assign_on_open=automatic, limit=8)
+        replies = ("ASK: At time 140, marker QX-782, is it stale?",)
+        if not automatic:
+            replies += demo.REPLIES[1:4]
+        for raw in replies:
+            room.deliver(room.reserve(structured=structured), raw)
+        turn = room.reserve(structured=structured)
+        self.assertEqual(turn.speaker, "C")
+        self.assertEqual(turn.actions, ("RESULT",))
+        self.assertEqual(turn.prompt, demo.TASK)
+        return room, turn
+
+    def test_specialist_has_only_the_approved_prompt(self):
+        for automatic in (False, True):
+            for structured in (False, True):
+                with self.subTest(automatic=automatic, structured=structured):
+                    self.specialist(automatic, structured)
+
+    def test_stop_during_assignment(self):
+        for automatic in (False, True):
+            room, turn = self.specialist(automatic)
+            previous = tuple(room.messages)
+            room.stop()
+            with self.assertRaises(ValueError):
+                room.deliver(turn, "151 seconds")
+            self.assertEqual(tuple(room.messages), previous)
+            self.assertEqual(room.state, "stopped")
+            with self.assertRaises(ValueError):
+                room.reserve()
+
+    def test_cross_run_and_duplicate_results(self):
+        room, turn = self.specialist()
+        _, unrelated = self.specialist()
+        with self.assertRaises(ValueError):
+            room.deliver(unrelated, "151 seconds")
+        room.deliver(turn, "152 seconds")
+        peer = room.reserve()
+        self.assertIn("152 seconds", peer.prompt)
+        self.assertNotIn("151 seconds", peer.prompt)
+        with self.assertRaises(ValueError):
+            room.deliver(turn, "151 seconds")
+        room.deliver(peer, "ANSWER: I got 152 seconds.")
+        self.assertIn("152 seconds", room.reserve().prompt)
+
+    def test_control_words_in_result_are_only_text(self):
+        room, turn = self.specialist()
+        reply = room.deliver(turn, "FINAL: done")
+        self.assertEqual((reply.kind, reply.recipient, reply.text), ("RESULT", "B", "FINAL: done"))
+        self.assertEqual(room.state, "active")
+        self.assertEqual(room.waiting(), [1])
+
+
 if __name__ == "__main__":
     unittest.main()
