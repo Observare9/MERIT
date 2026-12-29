@@ -307,7 +307,9 @@ docs/README.md
 docs/experiment-1.md
 docs/trace.svg
 source-files.txt
+tools/bench.py
 tools/check.py
 tools/demo.py
+tools/test_bench.py
 tools/test_demo.py
 tools/test_repository.py

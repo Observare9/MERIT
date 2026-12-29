@@ -58,6 +58,7 @@ def main():
         print("Reviewed", result["commit"], flush=True)
     run("tools/test_repository.py")
     run("tools/test_demo.py")
+    run("tools/test_bench.py")
     if opts.full:
         subprocess.run([sys.executable, "-B", "build_icons.py"], cwd=APP, check=True)
         run("experiments/os_launch.py", "--check", cwd=APP)
