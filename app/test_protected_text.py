@@ -509,6 +509,46 @@ class TextContract(unittest.TestCase):
                 table.return_value=bad
                 self.assertFalse(win.paired(1,2,8000))
 
+    @unittest.skipUnless(sys.platform=='win32','Windows staging')
+    def test_staging_never_replaces_an_existing_client(self):
+        import hashlib
+        import native_windows as win
+        root=Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        source=root/'fixture'
+        source.write_bytes(b'synthetic client')
+        code=root/'stage'
+        code.mkdir()
+        dest=code/'codex.exe'
+        pin=hashlib.sha256(source.read_bytes()).hexdigest()
+        with patch.dict(win.CLIENTS,{'codex':(lambda:source,pin)}):
+            dest.write_bytes(b'existing')
+            with self.assertRaises(FileExistsError):
+                win.install_client('codex',code)
+            self.assertEqual(dest.read_bytes(),b'existing')
+            dest.unlink()
+            self.assertEqual(win.install_client('codex',code),dest)
+            self.assertEqual(dest.read_bytes(),source.read_bytes())
+            dest.unlink()
+            source.write_bytes(b'changed')
+            with self.assertRaises(RuntimeError):
+                win.install_client('codex',code)
+            self.assertFalse(dest.exists())
+
+    @unittest.skipUnless(sys.platform=='win32','Windows staging')
+    def test_digest_refuses_redirected_or_replaced_files(self):
+        import native_windows as win
+        root=Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        source=root/'fixture'
+        other=root/'other'
+        source.write_bytes(b'fixture')
+        other.write_bytes(b'other')
+        with patch.object(Path,'resolve',return_value=other):
+            with self.assertRaises(RuntimeError):
+                win.digest(source)
+        with patch.object(win.os,'fstat',return_value=other.stat()):
+            with self.assertRaises(RuntimeError):
+                win.digest(source)
+
     def test_probe_requires_one_complete_request(self):
         from types import SimpleNamespace
         import agy_probe
