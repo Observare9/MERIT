@@ -1,8 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[c]));
+const esc = value => String(value ?? '').replace(/&/g,'&amp;')
+  .replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const icon = name => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"/></svg>';
 const encode = encodeURIComponent;
 const dateFormats=[{year:'numeric'},{hour:'numeric',minute:'2-digit'}].map(options=>
@@ -184,11 +183,11 @@ function entries(){
    const recipient=e.providerId&&state.providers.find(p=>p.id===e.providerId);
    const title=e.client==='Brief'&&recipient?'You → '+recipient.name:pin?'Saved memory':e.client==='Brief'?'Your prompt':e.client==='Library'?'Library search':e.client;
    const who=e.actual?' · '+e.actual+(e.reported&&e.reported!=='unknown'?' · '+e.reported+' effort':e.effort&&e.effort!=='default'?' · '+e.effort+' requested':''):'';
-   const meta=messageBody(e);
-   return '<article class="'+(pin?'pin':user?'user':'')+'" id="entry-'+e.seq+'" tabindex="-1"><div class="row"><h3>'+esc(title+who)+'</h3><small>#'+e.seq+'</small><time>'+esc(date(e.created,true))+'</time></div>'+
-      meta+'<div class="tools">'+(e.source?'<button data-source="'+e.source+'">Source #'+e.source+'</button>':'')+
-      (!state.phone&&!pin&&!receipt?'<button data-pin="'+e.seq+'">Save to memory</button>':'')+
-      (!receipt?'<button data-attach="'+e.seq+'">Use in prompt</button>':'')+'<button data-copy="'+e.seq+'">Copy</button></div></article>';
+   const meta=messageBody(e),seq=esc(e.seq),source=e.source&&esc(e.source);
+   return '<article class="'+(pin?'pin':user?'user':'')+'" id="entry-'+seq+'" tabindex="-1"><div class="row"><h3>'+esc(title+who)+'</h3><small>#'+seq+'</small><time>'+esc(date(e.created,true))+'</time></div>'+
+      meta+'<div class="tools">'+(source?'<button data-source="'+source+'">Source #'+source+'</button>':'')+
+      (!state.phone&&!pin&&!receipt?'<button data-pin="'+seq+'">Save to memory</button>':'')+
+      (!receipt?'<button data-attach="'+seq+'">Use in prompt</button>':'')+'<button data-copy="'+seq+'">Copy</button></div></article>';
  }).join('')||'<p class="dim">'+(tab==='checkpoint'?'Choose Save to memory on a message you want to reuse.':tab==='receipts'?'No provider receipts recorded. Imported replies and local searches have no usage data.':'Write your first message below.')+'</p>';
 }
 function render(){
@@ -565,7 +564,8 @@ async function library(){
 }
 async function viewDoc(id){
  const doc=await api('document?id='+encode(id));
- modal(doc.title,'<div class="doc dialog-list" dir="auto">'+esc(doc.body)+'</div><p>Attach the opening 1,600 characters or use library search to find passages.</p>','Use in prompt',()=>attach(doc.id,doc.title));
+ modal(doc.title,'<div id="doc-preview" class="doc dialog-list" dir="auto"></div><p>Attach the opening 1,600 characters or use library search to find passages.</p>','Use in prompt',()=>attach(doc.id,doc.title));
+ $('doc-preview').textContent=doc.body;
 }
 // Only text reaches the journal. Never unpack files on disk, follow relationships
 // outside the document, evaluate spreadsheet formulas or render supplied markup.

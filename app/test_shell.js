@@ -250,7 +250,14 @@ async function exercise(travel){
   console.log('Direct send passed. History, effort, duplicate prevention, previews, scoped native consent and chat changes.');
   return;
  }
- await run("api('document',{title:'Sensor guide',body:'The sensor is a local instrument.'})");
+ ctx.sample={title:'Sensor guide',body:'The sensor is a local instrument. <A & B> "note" and \'quote\''};
+ const doc=await run("api('document',sample)");
+ elements['doc-preview']=E();
+ ctx.docId=doc.id;
+ await run('viewDoc(docId)');
+ assert.equal(elements['doc-preview'].textContent,ctx.sample.body);
+ assert.ok(!elements.fields.innerHTML.includes('local instrument'));
+ run('dialog.close()');
  await run("deliver('answer',{question:'sensor'},'sensor')");
  assert.match(elements.timeline.innerHTML,/Sensor guide/);
  assert.equal(run('current.events.length'),2);
@@ -258,6 +265,12 @@ async function exercise(travel){
  await run("deliver('note',{text:'new note',client:'You',thread:'personal'},'new note')");
  await run("save('checkpoint',{run:rid(),request_id:'c1',source:3,text:'Approved note'},'OK')");
  assert.match(elements.timeline.innerHTML,/Approved note/);
+ assert.ok(elements.timeline.innerHTML.includes('data-source="3"'));
+ run("current.events.push({...current.events[0],seq:'<number>',source:'<reference>',client:sample.body,body:sample.body});entries()");
+ const timeline=elements.timeline.innerHTML;
+ assert.ok(timeline.includes('&lt;A &amp; B&gt; &quot;note&quot; and &#39;quote&#39;'));
+ for(const raw of ['<number>','<reference>','<A & B>'])assert.ok(!timeline.includes(raw));
+ run('current.events.pop();entries()');
  await run("newRun()");
  assert.equal(elements.home.hidden,false);
  assert.equal(run("state.runs.length"),1);
