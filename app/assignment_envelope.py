@@ -24,7 +24,9 @@ DENIED = {'node_modules','private','credentials','secrets','out','dist','build',
           'hooks','logs','backups','config','target','scripts','tools','bin','venv','data',
           'test','tests','fixtures','setup.py','conftest.py','sitecustomize.py',
           'usercustomize.py','agents.md','claude.md','gemini.md','makefile','dockerfile'}
-SENSITIVE = re.compile(r'(?i)(-----BEGIN [^\n]*PRIVATE KEY|(?:gh[pousr]_|github_pat_|sk-|AIza)[\w-]{12,}'
+KEY_BEGIN = re.compile('-----BEGIN ', re.I)
+KEY_END = re.compile('PRIVATE KEY', re.I)
+SENSITIVE = re.compile(r'(?i)((?:gh[pousr]_|github_pat_|sk-|AIza)[\w-]{12,}'
                        r'|(?:password|secret|access.token|api.key|authorization)\s*[:=]\s*\S+)')
 ID = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}')
 GIT = (Path(os.environ.get('ProgramFiles',r'C:\Program Files'))/'Git/cmd/git.exe'
@@ -53,8 +55,14 @@ def decode(raw):
 
 
 def text(value,limit):
-    require(type(value) is str and not SENSITIVE.search(value),'Sensitive or invalid input')
-    require(len(value.encode('utf8'))<=limit and '\r' not in value.replace('\r\n',''))
+    require(type(value) is str and len(value)<=limit and len(value.encode('utf8'))<=limit)
+    require('\r' not in value.replace('\r\n',''))
+    require(not SENSITIVE.search(value),'Sensitive or invalid input')
+    # Search each line once for the first header, then once for its key label.
+    for line in value.split('\n'):
+        start=KEY_BEGIN.search(line)
+        if start and KEY_END.search(line,start.end()):
+            raise ValueError('Sensitive or invalid input')
     require(not re.search(r'[\u202a-\u202e\u2066-\u2069]',value))
     return merit.clean(value,limit)
 

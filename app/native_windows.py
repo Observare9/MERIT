@@ -59,6 +59,7 @@ def single_process(process):
 from ctypes.wintypes import DWORD, HANDLE, WORD, BOOL
 import msvcrt
 import os
+import stat
 import subprocess
 import time
 from types import SimpleNamespace
@@ -390,8 +391,19 @@ CLIENTS = {
     'claude': (consult.claude_path, '22c67de30d21ccd540329b9c81d045f023338be79ebfbce700be8656bae44a9a'),
 }
 
-def digest(path):
+@contextmanager
+def _verified_source(path):
+    require(path.is_absolute() and path.resolve(strict=True) == path, 'Unexpected source path')
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and
+            not before.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT, 'Expected regular file')
     with path.open('rb') as source:
+        require(os.path.samestat(before, os.fstat(source.fileno())), 'Source changed during open')
+        yield source
+
+
+def digest(path):
+    with _verified_source(path) as source:
         return hashlib.file_digest(source, 'sha256').hexdigest()
 
 
@@ -468,10 +480,13 @@ def install_client(name, code):
     get_path, pin = CLIENTS[name]
     original = get_path()
     require(original, 'No matching installed client')
-    source = Path(original)
-    require(source.resolve() == source and digest(source) == pin, 'Client changed. Reverify signature')
-    staged = code / (name + '.exe')
-    shutil.copyfile(source, staged)
+    require(code.resolve(strict=True) == code and code.is_dir(), 'Unexpected staging directory')
+    staged = code / {'codex': 'codex.exe', 'claude': 'claude.exe'}[name]
+    with _verified_source(Path(original)) as source:
+        require(hashlib.file_digest(source, 'sha256').hexdigest() == pin, 'Client changed. Reverify signature')
+        source.seek(0)
+        with staged.open('xb') as target:
+            shutil.copyfileobj(source, target)
     require(digest(staged) == pin, 'Staged client mismatch')
     return staged
 

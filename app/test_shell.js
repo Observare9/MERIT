@@ -34,6 +34,18 @@ const inert=()=>{};
 const E=()=>({value:'',dataset:{},style:{},hidden:false,attributes:{},focus:inert,open:false,scrollHeight:20,
  setAttribute(k,v){this.attributes[k]=v},addEventListener:inert,classList:{toggle:inert},querySelectorAll:()=>[],
  close(){this.open=false},showModal(){this.open=true},querySelector:()=>null});
+// Match the generator's exact script layout. Only checked-in JS runs in the VM.
+function travelSeed(bundle,portable,app){
+ const start='<script>window.MERIT_SEED=',end=';</script><script>';
+ const i=bundle.indexOf(start),j=bundle.indexOf(end,i+start.length);
+ assert.ok(i>=0&&j>i+start.length,'Missing Travel seed');
+ const expected=end+portable+'</script><script>'+app+'</script></body>';
+ assert.ok(bundle.startsWith(expected,j),'Travel scripts differ from source');
+ assert.equal(bundle.toLowerCase().split('<script').length,4,'Unexpected Travel script count');
+ const seed=JSON.parse(bundle.slice(i+start.length,j));
+ assert.ok(Array.isArray(seed.skills)&&Array.isArray(seed.example));
+ return seed;
+}
 async function exercise(travel){
  const elements=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],E()]));
  const document={documentElement:E(),body:E(),addEventListener:inert,querySelector:()=>E(),getElementById:k=>elements[k]};
@@ -43,15 +55,23 @@ async function exercise(travel){
    location:{hash:''},history:{replaceState:inert,pushState:inert},navigator:{platform:'Win32'},innerHeight:900,innerWidth:1350,
    setTimeout:inert,clearTimeout:inert,setInterval:inert,URLSearchParams,TextEncoder,console,AbortSignal});
  const run=s=>vm.runInContext(s,ctx);
- const files=travel&&process.argv[2]?Array.from(fs.readFileSync(process.argv[2],'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g),m=>m[1]):[];
+ const source=name=>fs.readFileSync('web/'+name+'.js','utf8').replaceAll('\r\n','\n');
+ const app=source('app');
  if(!travel){
    ctx.fetch=async url=>({ok:true,json:async()=>({runs:[],project:'MERIT',version:'0.6.0',rooms:{},projects:[],documents:0,skills:[],profiles:[],providers:[],token:'test'})});
  }
- if(files.length){assert.equal(files.length,3);files.forEach(run)}
- else{
-   if(travel)run(fs.readFileSync('web/portable.js','utf8'));
-   run(fs.readFileSync('web/app.js','utf8'));
+ if(travel){
+   const portable=source('portable');
+   if(process.argv[2]){
+     const bundle=fs.readFileSync(process.argv[2],'utf8');
+     window.MERIT_SEED=travelSeed(bundle,portable,app);
+     assert.throws(()=>travelSeed('',portable,app),/Missing Travel seed/);
+     assert.throws(()=>travelSeed(bundle,portable,app+' '),/differ from source/);
+     assert.throws(()=>travelSeed(bundle+'<script></script>',portable,app),/script count/);
+   }
+   run(portable);
  }
+ run(app);
  await new Promise(resolve=>setImmediate(resolve));
  assert.ok(!elements.trouble.textContent,elements.trouble.textContent);
  assert.equal(elements.destination.value,'lookup');
@@ -230,7 +250,14 @@ async function exercise(travel){
   console.log('Direct send passed. History, effort, duplicate prevention, previews, scoped native consent and chat changes.');
   return;
  }
- await run("api('document',{title:'Sensor guide',body:'The sensor is a local instrument.'})");
+ ctx.sample={title:'Sensor guide',body:'The sensor is a local instrument. <A & B> "note" and \'quote\''};
+ const doc=await run("api('document',sample)");
+ elements['doc-preview']=E();
+ ctx.docId=doc.id;
+ await run('viewDoc(docId)');
+ assert.equal(elements['doc-preview'].textContent,ctx.sample.body);
+ assert.ok(!elements.fields.innerHTML.includes('local instrument'));
+ run('dialog.close()');
  await run("deliver('answer',{question:'sensor'},'sensor')");
  assert.match(elements.timeline.innerHTML,/Sensor guide/);
  assert.equal(run('current.events.length'),2);
@@ -238,6 +265,12 @@ async function exercise(travel){
  await run("deliver('note',{text:'new note',client:'You',thread:'personal'},'new note')");
  await run("save('checkpoint',{run:rid(),request_id:'c1',source:3,text:'Approved note'},'OK')");
  assert.match(elements.timeline.innerHTML,/Approved note/);
+ assert.ok(elements.timeline.innerHTML.includes('data-source="3"'));
+ run("current.events.push({...current.events[0],seq:'<number>',source:'<reference>',client:sample.body,body:sample.body});entries()");
+ const timeline=elements.timeline.innerHTML;
+ assert.ok(timeline.includes('&lt;A &amp; B&gt; &quot;note&quot; and &#39;quote&#39;'));
+ for(const raw of ['<number>','<reference>','<A & B>'])assert.ok(!timeline.includes(raw));
+ run('current.events.pop();entries()');
  await run("newRun()");
  assert.equal(elements.home.hidden,false);
  assert.equal(run("state.runs.length"),1);

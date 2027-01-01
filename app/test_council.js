@@ -14,7 +14,7 @@ function modal(){
 }
 const lifecycle={};
 const page={window:{addEventListener:(name,fn)=>lifecycle[name]=fn},modal,dialog:{open:true,close(){this.open=false}},state:{desktop:true,epoch:'epoch'},current:{epoch:'epoch'},
- guard:f=>f,$,rid:()=>run,esc:s=>String(s).replaceAll('<','&lt;'),
+ guard:f=>f,$,rid:()=>run,esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
  api:(path,data)=>{
    if(path==='council'){reads.push(data);return Promise.resolve(queue.shift())}
    assert.equal(path,'consult');
@@ -35,7 +35,10 @@ async function test(){
  assert.match(body(ready),/Stop blocks new sends.*Submitted calls continue/);
  assert.doesNotMatch(body(stopped),/Stop blocks new sends/);
  assert.match(summary({...ready,status:'complete',counts:{APPROVE:1,REVISE:1,ABSTAIN:1}}),/No majority/);
- assert.doesNotMatch(body(ready),/<script>|<packet>/);
+ const proposal=body(ready);
+ assert.ok(proposal.includes('<pre>&lt;script&gt;</pre>'));
+ assert.ok(!proposal.includes('<script>'));
+ assert.ok(!proposal.includes('<packet>'));
  assert.doesNotMatch(body(stopped),/dc-send/);
  queue.push({...ready,id:null},ready,stopped);
  await open();
@@ -140,7 +143,7 @@ async function test(){
  assert.equal(reads.at(-1).citation,3);
  assert.equal(reads.at(-1).evidence,'closed');
  assert.doesNotMatch(root.html,/<unsafe>|dc-send|id="dc-record"/);
- assert.match(root.html,/&lt;unsafe>/);
+ assert.match(root.html,/&lt;unsafe&gt;/);
  assert.equal(calls.length,initialCalls);
  console.log('Decision review UI passed: preview, consent, duplicate, stop, reload, stale room, split vote.');
 }

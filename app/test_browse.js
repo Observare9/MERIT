@@ -286,13 +286,14 @@ async function live(){
  const p=panel({live_origins:['https://example.org']}),{node,window,browser}=p;
  let opened=0,closed=0,reloaded=0;
  window.MeritLiveSurface={
-  supported:()=>true,url:input=>input?.startsWith('https://example.org')?'https://example.org/':null,
+  supported:()=>true,url:input=>['https://example.org','https://example.org/'].includes(input)?'https://example.org/':null,
   open:(host,href,event)=>{
    assert.equal(event.type,'click');
    opened++;host.replaceChildren('live-page');
    return {close(){closed++},reload(e){assert.equal(e.type,'click');reloaded++}};
   }
  };
+ assert.equal(window.MeritLiveSurface.url('https://example.org.invalid/'),null);
  await p.open();p.address('example.org');browser.sync();assert.equal(opened,0);
  await p.click('live');assert.equal(opened,1);assert.equal(browser.page(),null);
  assert.equal(node('address').attributes['aria-label'],'Initial live address');
