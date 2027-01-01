@@ -357,8 +357,8 @@ function profiles() {
   modal('Routing profiles','<p>Manual observations help MERIT recommend a model or tool. Use comparable tasks and a common usage unit. These settings never connect a provider.</p>' +
     '<div id="profile-list">' + state.profiles.map((p,i) =>
       '<button type="button" class="run" data-edit="' + i + '">' + icon('tune') + '<span><strong>' + esc(p.name) +
-      '</strong><small>' + (p.available ? 'Enabled' : 'Disabled') + ' · ' + p.skills.length + ' skills · ' +
-      p.successes + ' of ' + p.attempts + ' accepted</small></span>' + icon('arrow') + '</button>').join('') + '</div>' +
+      '</strong><small>' + (p.available ? 'Enabled' : 'Disabled') + ' · ' + esc(p.skills.length) + ' skills · ' +
+      esc(p.successes) + ' of ' + esc(p.attempts) + ' accepted</small></span>' + icon('arrow') + '</button>').join('') + '</div>' +
     '<button type="button" class="btn" id="add-profile">Add profile</button>');
   bind('add-profile', () => editProfile(state.profiles.length));
   $('profile-list').onclick = e => {

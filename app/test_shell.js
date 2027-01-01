@@ -100,6 +100,19 @@ async function exercise(travel){
   assert.equal(elements.destination.value,'team');
   await assert.rejects(run("readyPrompt('Synthetic prompt')"),/teammate is unavailable/);
   run("current=null;destinations()");
+  elements['add-profile']=E();
+  elements['profile-list']=E();
+  ctx.rows=[
+   {name:'Local',available:true,skills:['research'],successes:0,attempts:2},
+   {name:'<label>',available:false,skills:[],successes:'<count>',attempts:'A & B'}
+  ];
+  run("state.profiles=rows;profiles()");
+  const summary=elements.fields.innerHTML;
+  assert.ok(summary.includes('0 of 2 accepted'));
+  assert.ok(summary.includes('&lt;label&gt;'));
+  assert.ok(summary.includes('&lt;count&gt; of A &amp; B accepted'));
+  assert.ok(!summary.includes('<count>'));
+  run("state.profiles=[];dialog.close()");
   elements['access-mode']=E();
   run(fs.readFileSync('web/fleet.js','utf8'));
   run("connectionPanel({mode:'hybrid',account:'<test account>',saved:true,enabled:['chatgpt'],claude:true,agy:true,codex:true,api:false})");
