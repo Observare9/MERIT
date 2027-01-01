@@ -1,6 +1,7 @@
 """Tests for the advisory router and the bundled project instructions."""
 import json
 import unittest
+from unittest.mock import patch
 
 import routing
 
@@ -10,6 +11,20 @@ def record(name, **kw):
 
 
 class RouterTests(unittest.TestCase):
+    def test_only_regular_bundled_skills_are_read(self):
+        routing._skill.cache_clear()
+        self.addCleanup(routing._skill.cache_clear)
+        with patch.object(routing.Path, "read_text", side_effect=AssertionError("unexpected read")):
+            with patch.object(routing.Path, "resolve", side_effect=AssertionError("unexpected lookup")):
+                with self.assertRaisesRegex(ValueError, "Unknown skill"):
+                    routing._skill("unlisted")
+            with patch.object(routing.Path, "resolve", return_value=routing._ROOT):
+                with self.assertRaisesRegex(ValueError, "Unexpected skill path"):
+                    routing._skill("research")
+            with patch.object(routing.Path, "is_file", return_value=False):
+                with self.assertRaisesRegex(ValueError, "Unexpected skill path"):
+                    routing._skill("research")
+
     def test_catalog_and_briefs(self):
         items = routing.catalog()
         self.assertEqual(len({s["id"] for s in items}), 9)

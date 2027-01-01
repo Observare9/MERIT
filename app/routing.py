@@ -18,6 +18,7 @@ from merit import clean
 _ROOT = Path(__file__).resolve().parent
 _IDS = ("github-triage", "skill-review", "independent-check", "code-fix", "research",
         "ui-critique", "threat-model", "benchmark", "edit-prose")
+_SKILL_FILES = {name: _ROOT / "skills" / name / "SKILL.md" for name in _IDS}
 _MODES = {
     "conserve": "Use the smallest sufficient check. Stop when the decision is supported.",
     "balanced": "Start with one focused pass. Escalate only for a material gap.",
@@ -52,10 +53,10 @@ _DIRECT = re.compile(
 
 @lru_cache(maxsize=len(_IDS))
 def _skill(key: str) -> tuple[str, str, str, tuple[str, ...], str]:
-    if key not in _IDS:
+    path = _SKILL_FILES.get(key)
+    if path is None:
         raise ValueError("Unknown skill.")
-    path = (_ROOT / "skills" / key / "SKILL.md").resolve()
-    if path != _ROOT / "skills" / key / "SKILL.md":
+    if path.resolve() != path or not path.is_file():
         raise ValueError("Unexpected skill path.")
     src = path.read_text(encoding="utf-8").strip()
     header, _, body = src.partition("\n---\n")
