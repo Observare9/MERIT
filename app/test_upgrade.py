@@ -86,6 +86,40 @@ class UpgradeTests(unittest.TestCase):
         rooms.create(self.db,{"members":["claude"],"mode":"selected"},{"claude":("Claude","app")})
         self.assertNotEqual(second,app.revision(server))
 
+    def test_poll_marker_with_unchanged_file_metadata(self):
+        server=Mock(dbpath=self.path,providers={},mode="local")
+        before=self.path.stat()
+        stat=Path.stat
+
+        def same_metadata(path, *args, **kwargs):
+            if path == self.path:
+                return before
+            return stat(path, *args, **kwargs)
+
+        with patch.object(Path, "stat", same_metadata):
+            first=app.revision(server)
+            run=merit.create(self.db,"fixture")
+            second=app.revision(server)
+            self.assertNotEqual(first,second)
+            with self.db:
+                self.db.execute("""INSERT INTO events(run,client,request_id,kind,body,thread)
+                                  VALUES (?, 'test', 'poll', 'note', 'fixture', 'main')""",(run,))
+            third=app.revision(server)
+            self.assertNotEqual(second,third)
+            self.assertEqual(third,app.revision(server))
+
+    def test_poll_marker_during_exclusive_write(self):
+        server=Mock(dbpath=self.path,providers={},mode="local")
+        self.db.execute("BEGIN EXCLUSIVE")
+        try:
+            with patch.object(merit,"connect",wraps=merit.connect) as connect:
+                marker=app.revision(server)
+                connect.assert_called_once_with(self.path,timeout=0)
+            self.assertEqual(marker,app.revision(server))
+        finally:
+            self.db.rollback()
+        self.assertNotEqual(marker,app.revision(server))
+
     def test_local_import_reads_display_fields_only(self):
         import private_import as pi
         user=bytes([8,14,154,1,4,18,2])+b"hi"

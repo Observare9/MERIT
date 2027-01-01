@@ -68,9 +68,9 @@ def initialize(path, project):
             db.execute("INSERT INTO project VALUES (1,?)", (project,))
 
 
-def connect(path, writable=False):
+def connect(path, writable=False, *, timeout=5):
     uri = path.resolve(strict=True).as_uri() + ("?mode=rw" if writable else "?mode=ro")
-    db = sqlite3.connect(uri, uri=True, timeout=5)
+    db = sqlite3.connect(uri, uri=True, timeout=timeout)
     try:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")

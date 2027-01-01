@@ -807,7 +807,16 @@ def revision(server):
             files.append((x.st_mtime_ns,x.st_size))
         except OSError:
             files.append(None)
-    signal=(files,tuple(server.providers),server.mode)
+    # A commit can reuse pages within one filesystem timestamp tick. Read
+    # indexed high-water marks without waiting behind a writer or holding
+    # a connection open across polls (which would interfere with restores).
+    try:
+        with closing(merit.connect(server.dbpath, timeout=0)) as db:
+            latest=tuple(db.execute("""SELECT (SELECT max(rowid) FROM runs),
+                                       (SELECT max(seq) FROM events)""").fetchone())
+    except (OSError, sqlite3.Error, ValueError):
+        latest=None
+    signal=(files,latest,tuple(server.providers),server.mode)
     return hashlib.sha256(repr(signal).encode()).hexdigest()[:24]
 
 
