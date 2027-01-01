@@ -109,6 +109,24 @@ class Boundary(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.prepare()
 
+    def test_reject_size_before_inspecting_content(self):
+        with patch.object(a,'SENSITIVE') as pattern:
+            pattern.search.return_value=None
+            for value in ('x'*5, '\u2603\u2603', 42):
+                with self.assertRaises(ValueError):
+                    a.text(value,4)
+            pattern.search.assert_not_called()
+        self.assertEqual(a.text('pass',4),'pass')
+
+    def test_private_key_label_is_confined_to_one_line(self):
+        start='-'*5+'begin '
+        end='private'+' key'
+        for label in ('', 'RSA ', 'Encrypted ', start*4):
+            with self.assertRaises(ValueError):
+                a.text(start+label+end,256)
+        separate=start+'notes\n'+end
+        self.assertEqual(a.text(separate,256),separate)
+
     def test_limits_and_wrong_types(self):
         for change in ({'seconds':True},{'seconds':0},{'seconds':3601},{'worker':'a\nb'},
                        {'edit':['other.txt']},{'accept':[]},{'endpoint':'internet'},
