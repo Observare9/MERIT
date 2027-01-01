@@ -509,6 +509,24 @@ class TextContract(unittest.TestCase):
                 table.return_value=bad
                 self.assertFalse(win.paired(1,2,8000))
 
+    def test_probe_requires_one_complete_request(self):
+        from types import SimpleNamespace
+        import agy_probe
+        server=SimpleNamespace(prompt='fixture',route=None)
+        handler=SimpleNamespace(server=server,path='/models/gemini-3.1-pro-preview:streamGenerateContent')
+        def submit(value):
+            server.route=None
+            raw=json.dumps(dict(contents=[dict(role='user',parts=[dict(text=value)])]))
+            return agy_probe.Fixture.gemini(handler,raw)
+
+        wrapped='<USER_REQUEST>\r\n fixture \n</USER_REQUEST>'
+        self.assertTrue(submit('fixture'))
+        self.assertTrue(submit(wrapped+' metadata'))
+        for invalid in (wrapped*2, wrapped+'</USER_REQUEST>', '<USER_REQUEST>fixture', 'other'):
+            with self.subTest(value=invalid), self.assertRaises(ValueError):
+                submit(invalid)
+            self.assertIsNone(server.route)
+
     def test_other_models_retries_and_proxy_are_counted_separately(self):
         script=Path(__file__).with_name('agy_probe.py')
         cfg=dict(kind='codex',model='gpt-5.4',prompt='synthetic',first='OK',tail='end',case='allowed')

@@ -7,7 +7,6 @@ import http.server
 import io
 import json
 from pathlib import Path
-import re
 import secrets
 import shutil
 import sys
@@ -90,15 +89,17 @@ class Fixture(http.server.BaseHTTPRequestHandler):
         s=self.server
         user = json.loads(raw)['contents'][-1]
         text = '\n'.join(p['text'] for p in user['parts'] if 'text' in p).replace('\r\n','\n')
-        tasks = re.findall(r'<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>',text,re.S)
         model=self.path.split('/models/')[1].split(':')[0]
         if model!='gemini-3.1-pro-preview':
             s.aux.append((model=='gemini-3.1-flash-lite-preview',s.prompt in text))
             self.send_error(403)
             return
         require(s.route is None)
-        require(user['role']=='user' and (text == s.prompt or
-                (tasks == [s.prompt] and text.count('<USER_REQUEST>')==1)))
+        require(user['role']=='user')
+        if text != s.prompt:
+            require(text.count('<USER_REQUEST>') == text.count('</USER_REQUEST>') == 1)
+            task, end, _ = text.partition('<USER_REQUEST>')[2].partition('</USER_REQUEST>')
+            require(end and task.strip() == s.prompt)
         s.route = model
         return True
 

@@ -97,6 +97,7 @@ class Checks(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 gate.exact('agy', MARKER, route, data, expected_path=route)
         for value in (MARKER+' edited', '<USER_REQUEST>'+MARKER+' extra</USER_REQUEST>',
+                      '<USER_REQUEST>'+MARKER, '<USER_REQUEST>'+MARKER+'</USER_REQUEST></USER_REQUEST>',
                       '<USER_REQUEST>'+MARKER+'</USER_REQUEST><USER_REQUEST>b</USER_REQUEST>'):
             data['contents'][0]['parts'][0]['text'] = value
             with self.assertRaises(RuntimeError):

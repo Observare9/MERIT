@@ -69,9 +69,12 @@ def exact(name, marker, path, data, *, expected_path=AGY_PATH):
         require(messages and messages[-1]['role'] == 'user', 'Unexpected Gemini input')
         parts = [part['text'] for part in messages[-1]['parts'] if 'text' in part]
         full = '\n'.join(parts).replace('\r\n','\n')
-        tasks = re.findall(r'<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>', full, re.S)
-        require((full == marker or (tasks == [marker] and full.count('<USER_REQUEST>') == 1))
-                and json.dumps(messages).count(marker) == 1, 'Unexpected Gemini task')
+        if full != marker:
+            require(full.count('<USER_REQUEST>') == full.count('</USER_REQUEST>') == 1,
+                    'Unexpected Gemini wrapper')
+            task, end, _ = full.partition('<USER_REQUEST>')[2].partition('</USER_REQUEST>')
+            require(end and task.strip() == marker, 'Unexpected Gemini task')
+        require(json.dumps(messages).count(marker) == 1, 'Unexpected Gemini task')
         return marker
     require(url.path == expected and not url.netloc and not url.fragment and
             url.query in ('', 'beta=true'), 'Unexpected destination')
