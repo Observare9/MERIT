@@ -3,9 +3,9 @@ import json
 from http.client import HTTPConnection
 from contextlib import closing
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
-from unittest.mock import patch
 from urllib.parse import urlsplit
 import unittest
 from unittest.mock import patch
@@ -72,6 +72,46 @@ class Panel(unittest.TestCase):
             self.assertEqual(target.read_text("utf8"), ui.render())
             with self.assertRaises(FileExistsError):
                 ui.export(target)
+
+    def test_stop_releases_the_waiting_turn_and_allows_close(self):
+        # Run the exported script with stand-ins for the panel elements.
+        script = ui.render().split("<script>", 1)[1].split("</script>", 1)[0]
+        harness = r"""
+const assert = require('node:assert/strict');
+const window = {}, location = {hash:'#3'}, nodes = new Map();
+const requestAnimationFrame = fn => fn();
+class Option {}
+function element(){
+ return {value:'',dataset:{},children:[],childNodes:[],content:{cloneNode:element},
+  add(){},focus(){},setCustomValidity(){},checkValidity(){return true},
+  cloneNode:element,replaceWith(node){nodes.set('discuss-panel',node)},
+  showModal(){this.open=true},close(){this.open=false},click(){this.onclick()},
+  replaceChildren(){this.children=[]},append(...items){this.children.push(...items)}};
+}
+const document = {createElement:element,createTextNode:s=>s,getElementById(id){
+ if(!nodes.has(id))nodes.set(id,element());
+ return nodes.get(id);
+}};
+"""
+        checks = r"""
+setImmediate(async()=>{
+ assert.equal(el('meter').value,3);
+ assert.equal(el('panel').open,true);
+ $('advance').click();
+ await new Promise(setImmediate);
+ assert.equal(el('meter').value,4);
+ await el('stop').onclick();
+ await new Promise(setImmediate);
+ assert.equal($('counter').textContent,'STOPPED');
+ assert.match(el('status').textContent,/^Stopped/);
+ assert.equal(el('meter').value,4);
+ assert.equal(el('stop').hidden,true,'Stop should finish the pending turn');
+ el('close').click();
+ assert.equal(el('panel').open,false);
+});
+"""
+        subprocess.run(["node", "-"], input=(harness + script + checks).encode(),
+                       check=True, timeout=10)
 
     def test_temporary_chat(self):
         from desktop_sample import sample

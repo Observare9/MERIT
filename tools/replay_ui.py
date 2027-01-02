@@ -116,7 +116,7 @@ let cursor=0, pending;
 $('back').onclick=()=>display(cursor-1);
 $('advance').onclick=()=>{
  if(cursor===replay.limit)display(1);
- else if(pending){target=cursor+1;pending()}
+ else if(pending){target=cursor+1;pending(true)}
 };
 $('again').onclick=()=>display(1);
 function describe(n){
@@ -134,6 +134,9 @@ function describe(n){
 async function api(path,data){
  if(path!=='discussion')throw Error('Offline replay only');
  if(data.op==='stop'){
+  // Release the paused step so the desktop handler can finish and close.
+  pending?.(false);
+  el('status').textContent='Stopped. No further turns will be shown.';
   pending=null;$('advance').textContent='Restart';$('advance').onclick=()=>display(1);
   $('counter').textContent='STOPPED';$('insight').textContent='Playback stopped. No model was running.';
   return {};
@@ -143,7 +146,10 @@ async function api(path,data){
   return {id:'demo',state:'active',calls:0,speaker:'A'};
  }
  if(data.op!=='step'||data.after!==cursor)throw Error('Unexpected step');
- if(cursor>=target)await new Promise(resolve=>{pending=resolve});
+ if(cursor>=target){
+  const advance=await new Promise(resolve=>{pending=resolve});
+  if(!advance)return {};
+ }
  pending=null;
  const row=replay.rows[cursor];
  describe(row.calls);
