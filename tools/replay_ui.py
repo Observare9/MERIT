@@ -2,6 +2,7 @@
 from dataclasses import asdict
 import json
 from pathlib import Path
+import re
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -35,8 +36,15 @@ def render():
     css = "\n".join((WEB / name).read_text("utf8") for name in ("style.css", "team.css"))
     script = (WEB / "discussion.js").read_text("utf8")
     payload = json.dumps(frames()).replace("<", r"\u003c")
-    return (SHELL.replace("/*STYLES*/", css).replace("<!--PANEL-->", panel)
-            .replace("/*CLIENT*/", script).replace("/*DATA*/", payload))
+    replacements = {"/*STYLES*/": css, "<!--PANEL-->": panel,
+                    "/*CLIENT*/": script, "/*DATA*/": payload}
+    anchors = ("<style>\n/*STYLES*/\n", '<!--PANEL-->\n<template id="controls">',
+               "<script>\nconst replay=/*DATA*/;\n", "\n/*CLIENT*/\nel('open').click();")
+    if (any(SHELL.count(marker) != 1 for marker in replacements) or
+            any(anchor not in SHELL for anchor in anchors)):
+        raise ValueError("Incomplete panel template")
+    return re.sub("|".join(map(re.escape, replacements)),
+                  lambda match: replacements[match.group()], SHELL)
 
 
 SHELL = r"""<!doctype html>
@@ -108,7 +116,7 @@ let cursor=0, pending;
 $('back').onclick=()=>display(cursor-1);
 $('advance').onclick=()=>{
  if(cursor===replay.limit)display(1);
- else if(pending){target=cursor+1;pending()}
+ else if(pending){target=cursor+1;pending(true)}
 };
 $('again').onclick=()=>display(1);
 function describe(n){
@@ -126,6 +134,9 @@ function describe(n){
 async function api(path,data){
  if(path!=='discussion')throw Error('Offline replay only');
  if(data.op==='stop'){
+  // Release the paused step so the desktop handler can finish and close.
+  pending?.(false);
+  el('status').textContent='Stopped. No further turns will be shown.';
   pending=null;$('advance').textContent='Restart';$('advance').onclick=()=>display(1);
   $('counter').textContent='STOPPED';$('insight').textContent='Playback stopped. No model was running.';
   return {};
@@ -135,7 +146,10 @@ async function api(path,data){
   return {id:'demo',state:'active',calls:0,speaker:'A'};
  }
  if(data.op!=='step'||data.after!==cursor)throw Error('Unexpected step');
- if(cursor>=target)await new Promise(resolve=>{pending=resolve});
+ if(cursor>=target){
+  const advance=await new Promise(resolve=>{pending=resolve});
+  if(!advance)return {};
+ }
  pending=null;
  const row=replay.rows[cursor];
  describe(row.calls);
@@ -158,11 +172,15 @@ display(Number.isInteger(wanted)&&wanted>=1&&wanted<=replay.limit?wanted:1);
 </script></html>"""
 
 
+def export(target):
+    if target.is_relative_to(HERE.parent):
+        raise SystemExit("Save the replay outside the repository.")
+    page = render()
+    with target.open("x", encoding="utf8", newline="\n") as output:
+        output.write(page)
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2 or Path(sys.argv[1]).suffix.lower() != ".html":
         raise SystemExit("Give a new .html path outside the checkout.")
-    target = Path(sys.argv[1]).resolve()
-    if target.is_relative_to(HERE.parent):
-        raise SystemExit("Save the replay outside the repository.")
-    with target.open("x", encoding="utf8", newline="\n") as output:
-        output.write(render())
+    export(Path(sys.argv[1]).resolve())

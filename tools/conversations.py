@@ -10,6 +10,7 @@ WEB = ROOT / "app" / "web"
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "tools")]
 
 from live_dialogue import Dialogue
+from live_sensor import plan
 from recorded_runs import RUNS
 
 
@@ -39,8 +40,15 @@ def check(run):
     if (d.state not in ("candidate", "unresolved") or d.state != run.get("state", "candidate")
             or (d.state == "candidate" and d.waiting()) or d.audit() != run["links"]):
         raise ValueError("Incomplete discussion")
+    # List equality alone treats True and 1.0 as turn 1.
+    if any(type(number) is not int for pair in run["links"] for number in pair):
+        raise ValueError("Expected integer turn numbers in reply links")
     result = dict(run, turns=turns)
     if local:
+        # The prompt hashes cover the plan, but not the separate sample field.
+        modes = ({}, {"staged": True}, {"open_roles": True}, {"introduce": True})
+        if not any(plan(run["sample"], **mode) == {"clarification": "", **p} for mode in modes):
+            raise ValueError("Sample and recorded instructions disagree")
         deadline = run["sample"] + 90
         result.update(deadline=deadline, stale=140 >= deadline)
     return result
@@ -54,10 +62,17 @@ def render():
     icons = {k: v for k, v in re.findall(r"(\w+):'([^']+)'", glyphs) if k in ("gpt", "gemini", "local")}
     if len(icons) != 3:
         raise ValueError("Desktop icons changed")
-    return ((ROOT / "tools" / "conversations.html").read_text("utf8")
-            .replace("<!--MARK-->", mark)
-            .replace("/*DESKTOP*/", (WEB / "style.css").read_text("utf8"))
-            .replace("/*ICONS*/", json.dumps(icons)).replace("/*RECORDS*/", data))
+    template = (ROOT / "tools" / "conversations.html").read_text("utf8")
+    replacements = {"<!--MARK-->": mark, "/*DESKTOP*/": (WEB / "style.css").read_text("utf8"),
+                    "/*ICONS*/": json.dumps(icons), "/*RECORDS*/": data}
+    anchors = ('<svg width="0" height="0" aria-hidden="true"><!--MARK--></svg>',
+               "<style>\n/*DESKTOP*/\n",
+               "const records=/*RECORDS*/, icons=/*ICONS*/;")
+    if (any(template.count(marker) != 1 for marker in replacements) or
+            any(anchor not in template for anchor in anchors)):
+        raise ValueError("Incomplete reader template")
+    return re.sub("|".join(map(re.escape, replacements)),
+                  lambda match: replacements[match.group()], template)
 
 
 if __name__ == "__main__":
@@ -71,7 +86,10 @@ if __name__ == "__main__":
         if path.is_relative_to(ROOT):
             raise SystemExit("Choose a new file outside the checkout.")
         page = render()
-        with path.open("x", encoding="utf8", newline="\n") as target:
-            target.write(page)
+        try:
+            with path.open("x", encoding="utf8", newline="\n") as target:
+                target.write(page)
+        except FileExistsError:
+            raise SystemExit("That file already exists. Choose a new .html filename.") from None
     else:
         raise SystemExit("Use --check or supply a new .html path outside this checkout.")
