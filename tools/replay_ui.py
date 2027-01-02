@@ -2,6 +2,7 @@
 from dataclasses import asdict
 import json
 from pathlib import Path
+import re
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -35,8 +36,15 @@ def render():
     css = "\n".join((WEB / name).read_text("utf8") for name in ("style.css", "team.css"))
     script = (WEB / "discussion.js").read_text("utf8")
     payload = json.dumps(frames()).replace("<", r"\u003c")
-    return (SHELL.replace("/*STYLES*/", css).replace("<!--PANEL-->", panel)
-            .replace("/*CLIENT*/", script).replace("/*DATA*/", payload))
+    replacements = {"/*STYLES*/": css, "<!--PANEL-->": panel,
+                    "/*CLIENT*/": script, "/*DATA*/": payload}
+    anchors = ("<style>\n/*STYLES*/\n", '<!--PANEL-->\n<template id="controls">',
+               "<script>\nconst replay=/*DATA*/;\n", "\n/*CLIENT*/\nel('open').click();")
+    if (any(SHELL.count(marker) != 1 for marker in replacements) or
+            any(anchor not in SHELL for anchor in anchors)):
+        raise ValueError("Incomplete panel template")
+    return re.sub("|".join(map(re.escape, replacements)),
+                  lambda match: replacements[match.group()], SHELL)
 
 
 SHELL = r"""<!doctype html>

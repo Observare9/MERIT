@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import conversations as reader
@@ -38,6 +39,31 @@ class Conversations(unittest.TestCase):
         self.assertEqual(html.count("</script>"), 1)
         for text in ("/*RECORDS*/", "/*ICONS*/", "/*DESKTOP*/", "<!--MARK-->", " src=", "C:\\Users\\"):
             self.assertNotIn(text, html)
+
+    def test_incomplete_reader_template_cannot_build(self):
+        template = reader.ROOT / "tools" / "conversations.html"
+        original = template.read_text("utf8")
+        read = Path.read_text
+        for marker in ("/*RECORDS*/", "/*ICONS*/", "/*DESKTOP*/", "<!--MARK-->"):
+            for damaged in (original.replace(marker, "null"),
+                            original.replace(marker, marker + marker),
+                            original.replace(marker, "null") + "\n<!--" + marker + "-->"):
+                def read_template(path, *args, **kwargs):
+                    return damaged if path == template else read(path, *args, **kwargs)
+                with self.subTest(marker=marker, count=damaged.count(marker)), \
+                        patch.object(Path, "read_text", read_template):
+                    with self.assertRaisesRegex(ValueError, "reader template"):
+                        reader.render()
+
+    def test_inserted_styles_are_not_treated_as_template_markers(self):
+        read = Path.read_text
+
+        def read_style(path, *args, **kwargs):
+            content = read(path, *args, **kwargs)
+            return content + "\n/*RECORDS*/" if path == reader.WEB / "style.css" else content
+
+        with patch.object(Path, "read_text", read_style):
+            self.assertIn("\n/*RECORDS*/\n:root", reader.render())
 
     def test_reference_boundary(self):
         for sample, stale in [(49, True), (50, True), (51, False)]:

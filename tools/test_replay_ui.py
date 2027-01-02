@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 from urllib.parse import urlsplit
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import replay_ui as ui
@@ -36,6 +37,27 @@ class Panel(unittest.TestCase):
         self.assertNotIn("location.reload(", html)
         self.assertNotIn(".requestSubmit(", html)
         self.assertIn("form.checkValidity()", html)
+
+    def test_incomplete_panel_template_cannot_build(self):
+        original = ui.SHELL
+        for marker in ("/*DATA*/", "/*CLIENT*/", "/*STYLES*/", "<!--PANEL-->"):
+            for damaged in (original.replace(marker, ""),
+                            original.replace(marker, marker + marker),
+                            original.replace(marker, "") + "\n" + marker):
+                with self.subTest(marker=marker, count=damaged.count(marker)), \
+                        patch.object(ui, "SHELL", damaged):
+                    with self.assertRaisesRegex(ValueError, "panel template"):
+                        ui.render()
+
+    def test_inserted_client_is_not_treated_as_a_data_placeholder(self):
+        read = Path.read_text
+
+        def read_client(path, *args, **kwargs):
+            content = read(path, *args, **kwargs)
+            return content + "\n/*DATA*/" if path == ui.WEB / "discussion.js" else content
+
+        with patch.object(Path, "read_text", read_client):
+            self.assertIn("\n/*DATA*/\nel('open').click();", ui.render())
 
     def test_temporary_chat(self):
         from desktop_sample import sample

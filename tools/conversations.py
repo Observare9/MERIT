@@ -54,10 +54,17 @@ def render():
     icons = {k: v for k, v in re.findall(r"(\w+):'([^']+)'", glyphs) if k in ("gpt", "gemini", "local")}
     if len(icons) != 3:
         raise ValueError("Desktop icons changed")
-    return ((ROOT / "tools" / "conversations.html").read_text("utf8")
-            .replace("<!--MARK-->", mark)
-            .replace("/*DESKTOP*/", (WEB / "style.css").read_text("utf8"))
-            .replace("/*ICONS*/", json.dumps(icons)).replace("/*RECORDS*/", data))
+    template = (ROOT / "tools" / "conversations.html").read_text("utf8")
+    replacements = {"<!--MARK-->": mark, "/*DESKTOP*/": (WEB / "style.css").read_text("utf8"),
+                    "/*ICONS*/": json.dumps(icons), "/*RECORDS*/": data}
+    anchors = ('<svg width="0" height="0" aria-hidden="true"><!--MARK--></svg>',
+               "<style>\n/*DESKTOP*/\n",
+               "const records=/*RECORDS*/, icons=/*ICONS*/;")
+    if (any(template.count(marker) != 1 for marker in replacements) or
+            any(anchor not in template for anchor in anchors)):
+        raise ValueError("Incomplete reader template")
+    return re.sub("|".join(map(re.escape, replacements)),
+                  lambda match: replacements[match.group()], template)
 
 
 if __name__ == "__main__":
