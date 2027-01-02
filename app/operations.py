@@ -153,6 +153,13 @@ def publish(staged,target):
         os.link(staged,target)
 
 
+BACKUP_NAME = "merit-%Y%m%dT%H%M%S%fZ.db"
+
+
+def backup_stamp(path):
+    return datetime.strptime(path.name, BACKUP_NAME).replace(tzinfo=timezone.utc)
+
+
 def snapshot(path):
     root = folder(path)
     root.mkdir(mode=0o700,exist_ok=True)
@@ -162,8 +169,7 @@ def snapshot(path):
         result = check_copy(staged)
         if drill(staged) != result:
             raise ValueError("Restore did not match the staged copy.")
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        target = root/("merit-"+stamp+".db")
+        target = root / datetime.now(timezone.utc).strftime(BACKUP_NAME)
         # Publish without overwriting any existing file or exposing a partial copy.
         publish(staged,target)
         return target,result
@@ -178,8 +184,16 @@ class Recovery:
         self.next_check = 0
 
     def files(self):
-        return sorted(p for p in folder(self.path).glob("merit-????????T????????????Z.db")
-                      if p.is_file() and not p.is_symlink())
+        copies = []
+        for path in folder(self.path).glob("merit-????????T????????????Z.db"):
+            if path.is_symlink() or not path.is_file():
+                continue
+            try:
+                backup_stamp(path)
+            except ValueError:
+                continue
+            copies.append(path)
+        return sorted(copies)
 
     def report(self):
         with self.lock:
@@ -189,7 +203,7 @@ class Recovery:
         age=None
         if files:
             try:
-                stamp=datetime.strptime(files[-1].name,"merit-%Y%m%dT%H%M%S%fZ.db").replace(tzinfo=timezone.utc)
+                stamp = backup_stamp(files[-1])
                 age=math.floor(time.time()-stamp.timestamp())
             except (ValueError,OverflowError,OSError):
                 pass

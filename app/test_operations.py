@@ -97,6 +97,29 @@ class OperationsTests(unittest.TestCase):
             ops.snapshot(self.path)
         self.assertFalse(self.recovery.files())
 
+    def test_invalid_backup_dates_cannot_hide_the_latest_copy_or_pause_daily_checks(self):
+        rec = self.recovery
+        rec.schedule(True)
+        good, _ = ops.snapshot(self.path)
+        names = ("99991301T120000000000", "99990229T120000000000",
+                 "99990101T256000000000", "99990101T12000000000x",
+                 "99990101T120060000000", "xxxxxxxxTxxxxxxxxxxxx")
+        for stamp in names:
+            (good.parent / f"merit-{stamp}Z.db").touch()
+
+        rec._work("drill")
+        report = rec.report()
+        self.assertEqual(report["job"], "verified")
+        self.assertEqual(report["checked"], good.name)
+        self.assertEqual(report["latest"], good.name)
+        self.assertEqual(report["copies"], 1)
+        self.assertFalse(report["paused"])
+        with patch.object(rec, "start") as start, patch.object(
+                ops.time, "time", return_value=good.stat().st_mtime + 90000):
+            rec.tick()
+            start.assert_called_once_with("backup")
+        self.assertTrue(all((good.parent / f"merit-{stamp}Z.db").exists() for stamp in names))
+
     def test_automatic_schedule_waits_and_stops_at_seven(self):
         rec=self.recovery
         with patch.object(rec,"start") as start:
