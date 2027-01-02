@@ -710,10 +710,10 @@
        (selection==='all'||e.reply_to===x.last)&&/^[a-f0-9-]{32,40}$/i.test(e.thread));
      const links=native.map(e=>{
        const cmd=p.provider==='agy'?'agy --conversation ':p.provider==='claude'&&e.nativeSaved?'claude --resume ':p.provider==='codex'&&e.nativeSaved?'codex resume ':'';
-       return cmd?'<p>Turn #'+e.seq+' · <code>'+cmd+esc(e.thread)+'</code></p>':'';
+       return cmd?'<p>Turn #'+esc(e.seq)+' · <code>'+cmd+esc(e.thread)+'</code></p>':'';
      }).join('');
      const latest=selection==='latest';
-     modal(p.name,'<p><b>'+(latest?'Latest confirmed exchange':x.count+' confirmed exchanges')+'</b></p>'+
+     modal(p.name,'<p><b>'+(latest?'Latest confirmed exchange':esc(x.count)+' confirmed exchanges')+'</b></p>'+
        '<p>Review the text, copy it and paste it into the conversation you choose. Copying does not send a message or sync history.</p>'+
        (state.desktop&&!state.phone&&window.MeritMemory?'<button type="button" class="btn" id="memory-open">Choose memory excerpts</button>':'')+
        '<button type="button" class="btn" id="switch-handoff">'+(latest?'Show all confirmed exchanges':'Show latest exchange only')+'</button>'+
