@@ -1,12 +1,12 @@
 """Offline checks for the public walkthrough. Run with python -I -B tools/test_demo.py."""
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 import os
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 
 def offline(event, args):
@@ -198,6 +198,31 @@ class LocalSensorReplay(unittest.TestCase):
                 send.assert_called_once()
                 observe.assert_not_called()
                 self.assertEqual(live_sensor.consult.discussion_actions.get(), ())
+
+    def test_cli_rejects_sample_outside_scenario_before_model_discovery(self):
+        for sample in ("0", "140", "-1"):
+            with self.subTest(sample=sample), \
+                    patch.object(sys, "argv", ["live_sensor.py", "--local", "--sample", sample]), \
+                    patch.object(live_sensor.local_engine, "installed") as installed, \
+                    redirect_stderr(StringIO()) as errors:
+                with self.assertRaises(SystemExit) as stopped:
+                    live_sensor.main()
+                self.assertEqual(stopped.exception.code, 2)
+                self.assertIn("between 1 and 139", errors.getvalue())
+                installed.assert_not_called()
+
+    def test_cli_aborts_invalid_reply_without_printing_a_report(self):
+        invalid = ValueError("Unconfirmed local response")
+        with patch.object(sys, "argv", ["live_sensor.py", "--local"]), \
+                patch.object(live_sensor.local_engine, "installed",
+                             return_value={live_sensor.MODEL: self.spec[2]}), \
+                patch.object(live_sensor.local_engine, "close") as close, \
+                patch.object(live_sensor, "generate", side_effect=invalid), \
+                redirect_stdout(StringIO()) as output:
+            with self.assertRaisesRegex(SystemExit, "Unconfirmed local response"):
+                live_sensor.main()
+            self.assertEqual(output.getvalue(), "")
+            close.assert_called_once_with()
 
     def test_transport_failure_restores_previous_action_context(self):
         actions = live_sensor.consult.discussion_actions

@@ -14,9 +14,13 @@ import local_engine
 MODEL = "qwen3.5:9b"
 
 
-def plan(sample, staged=False, open_roles=False, introduce=False):
+def validate_sample(sample):
     if type(sample) is not int or not 1 <= sample < 140:
         raise ValueError("Choose a sample second between 1 and 139.")
+
+
+def plan(sample, staged=False, open_roles=False, introduce=False):
+    validate_sample(sample)
     info = f"The original sample was taken at second {sample}. "
     if open_roles or introduce:
         if staged:
@@ -79,6 +83,10 @@ def main():
     modes.add_argument("--open", action="store_true", help="supply facts only, with no required follow-up")
     modes.add_argument("--stage", action="store_true", help="hold the sample time until a follow-up")
     args = parser.parse_args()
+    try:
+        validate_sample(args.sample)
+    except ValueError as exc:
+        parser.error(str(exc))
     manifest = local_engine.installed().get(MODEL)
     if not manifest:
         raise SystemExit("Requires an existing local installation of " + MODEL)
@@ -91,6 +99,8 @@ def main():
         print(json.dumps(result, indent=2))
         if result["state"] != "candidate":
             raise SystemExit("No candidate. Inspect the exchange above.")
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     finally:
         local_engine.close()
 
