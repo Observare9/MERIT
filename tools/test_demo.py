@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import Mock
 
 
 def offline(event, args):
@@ -22,6 +23,7 @@ if __name__ == "__main__":
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import demo
+import live_sensor
 
 
 class Walkthrough(unittest.TestCase):
@@ -141,6 +143,73 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual((reply.kind, reply.recipient, reply.text), ("RESULT", "B", "FINAL: done"))
         self.assertEqual(room.state, "active")
         self.assertEqual(room.waiting(), [1])
+
+
+class LocalSensorReplay(unittest.TestCase):
+    """Exercise the live runner with scripted replies, never an installed model."""
+
+    spec = ("Fixture", live_sensor.MODEL, "fixture-manifest", "isolated")
+
+    def test_staged_run_and_exact_deadline(self):
+        for sample, stale in ((49, True), (50, True), (51, False)):
+            with self.subTest(sample=sample):
+                answers = iter((
+                    ("ASK", "Does the duplicate expire?"),
+                    ("ASK", "When was the original sample taken?"),
+                    ("ANSWER", f"At second {sample}."),
+                    ("ANSWER", "Use the original timestamp plus 90."),
+                    ("FINAL", "Apply the stated deadline."),
+                ))
+                prompts, observed = [], []
+
+                def send(key, spec, prompt, *, effort):
+                    self.assertEqual((key, spec, effort),
+                                     ("ollama:" + live_sensor.MODEL, self.spec, "off"))
+                    kind, body = next(answers)
+                    self.assertIn(kind, live_sensor.consult.discussion_actions.get())
+                    prompts.append(prompt)
+                    return "Fixture", "synthetic", json.dumps(dict(kind=kind, text=body)), {
+                        "actual_model": live_sensor.MODEL, "manifest": self.spec[2], "truncated": False,
+                    }
+
+                result = live_sensor.generate(sample, self.spec, send, staged=True,
+                                              observe=observed.append)
+                fact = f"The original sample was taken at second {sample}."
+                self.assertNotIn(fact, prompts[0])
+                self.assertNotIn(fact, prompts[1])
+                self.assertIn(fact, prompts[2])
+                self.assertEqual(result["reference"], dict(deadline=sample + 90, stale=stale))
+                self.assertEqual(result["state"], "candidate")
+                self.assertEqual(result["links"], [[2, 3], [1, 4]])
+                self.assertEqual([m.speaker for m in observed], list("ABABA"))
+                self.assertEqual([m.number for m in observed], [1, 2, 3, 4, 5])
+                self.assertEqual(live_sensor.consult.discussion_actions.get(), ())
+
+    def test_unconfirmed_reply_never_advances_or_notifies(self):
+        valid = dict(actual_model=live_sensor.MODEL, manifest=self.spec[2], truncated=False)
+        for change in (dict(actual_model="other"), dict(manifest="other"),
+                       dict(truncated=True), dict(truncated=None)):
+            with self.subTest(change=change):
+                send = Mock(return_value=("Fixture", "synthetic",
+                            '{"kind":"ASK","text":"What is the limit?"}', dict(valid, **change)))
+                observe = Mock()
+                with self.assertRaisesRegex(ValueError, "Unconfirmed local response"):
+                    live_sensor.generate(61, self.spec, send, observe=observe)
+                send.assert_called_once()
+                observe.assert_not_called()
+                self.assertEqual(live_sensor.consult.discussion_actions.get(), ())
+
+    def test_transport_failure_restores_previous_action_context(self):
+        actions = live_sensor.consult.discussion_actions
+        original = actions.set(("outside",))
+        try:
+            send = Mock(side_effect=OSError("synthetic transport failure"))
+            with self.assertRaisesRegex(OSError, "synthetic transport"):
+                live_sensor.generate(61, self.spec, send)
+            send.assert_called_once()
+            self.assertEqual(actions.get(), ("outside",))
+        finally:
+            actions.reset(original)
 
 
 if __name__ == "__main__":
