@@ -138,7 +138,7 @@ console.log('Chat passed. Scoped grants, multipart review, changes, usage and in
 
 async function testParticipantPreview(){
  const elements={fields:{firstElementChild:{isConnected:true}}};
- let pick,submit,visible,changed=false;
+ let pick,submit,visible,changed=false,count=2;
  const copied=[], requests=[];
  Object.assign(page,{
   $:id=>elements[id]??={isConnected:true},
@@ -149,7 +149,7 @@ async function testParticipantPreview(){
   api:async(path,p)=>{
    assert.equal(path,'handoff');assert.equal(p.provider,'0');assert.equal(p.run,'one');
    requests.push(p.selection);
-   return {epoch:'e1',cursor:8,last:7,count:2,text:changed?'changed':p.selection+'<quoted>'};
+   return {epoch:'e1',cursor:8,last:7,count,text:changed?'changed':p.selection+'<quoted>'};
   }
  });
  win.MeritTeam.handoffs();await pick();
@@ -158,6 +158,7 @@ async function testParticipantPreview(){
  assert.equal(copied.length,0);
  await elements['switch-handoff'].onclick();
  assert.ok(visible.includes('all&lt;quoted&gt;'));
+ assert.ok(visible.includes('2 confirmed exchanges'));
  await submit();
  assert.deepEqual(requests,['latest','all','all']);
  assert.deepEqual(copied,['all<quoted>']);
@@ -165,6 +166,21 @@ async function testParticipantPreview(){
  await assert.rejects(submit(),/Preview changed/);
  page.current.snapshot_seq++;
  await assert.rejects(submit(),/chat changed/);
+ assert.equal(copied.length,1);
+
+ // Exercise native session labels without starting a client or copying anything.
+ page.roomProviders=()=>[{...people[0],provider:'codex'}];
+ const native={providerId:'0',actual:'fixture',nativeSaved:true,thread:'a'.repeat(32)};
+ page.current.events=[...data,{...native,reply_to:7,seq:8},{...native,reply_to:2,seq:'<turn>'}];
+ page.current.snapshot_seq=8;
+ count='<count>';
+ changed=false;
+ win.MeritTeam.handoffs();await pick();
+ assert.ok(visible.includes('Turn #8')&&visible.includes('codex resume '+native.thread));
+ assert.ok(!visible.includes('&lt;turn&gt;')&&!visible.includes('<turn>'));
+ await elements['switch-handoff'].onclick();
+ assert.ok(visible.includes('Turn #&lt;turn&gt;')&&!visible.includes('<turn>'));
+ assert.ok(visible.includes('&lt;count&gt; confirmed exchanges')&&!visible.includes('<count>'));
  assert.equal(copied.length,1);
  console.log('Participant preview passed. Latest, all, escaping, explicit copy and stale review checks.');
 }

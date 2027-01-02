@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE))
 from native_trial import app, require, stage
 import check_index
 
-BUILD = '7e8841560c4bd03faddffa0adc1de77ed7956cc2897af7ac39318434f40c49c3'
+BUILD = '6de8585def882644a949e074dafca15663a5529f3894dfa69fe505940fbb07cf'
 DRIVERS = ('experiments/os_lab.py', 'experiments/os_capsule.py', 'experiments/native_trial.py',
            'experiments/socket_monitor.py', 'experiments/advisor_trial.py', 'test_browser_http.py',
            'source-files.txt')
