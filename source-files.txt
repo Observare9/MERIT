@@ -270,6 +270,7 @@ app/test_team.js
 app/test_teamwork.py
 app/test_telemetry.py
 app/test_thread_check.py
+app/test_travel_build.py
 app/test_upgrade.py
 app/test_voice.js
 app/test_workspace.py

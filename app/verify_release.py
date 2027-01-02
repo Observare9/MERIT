@@ -42,7 +42,7 @@ def build(target):
              "web/style.css test_merit.py test_routing.py test_workspace.py "
              "test_github_evidence.py verify_release.py desktop.py dispatch_recovery.py Open-MERIT.pyw Open-MERIT.command "
              "test_desktop.py local_engine.py context_pack.py knowledge.py test_consult.py test_knowledge.py "
-             "test_context_pack.py test_local_engine.py web/portable.js test_portable.js test_shell.js build_travel.py").split()
+             "test_context_pack.py test_local_engine.py web/portable.js test_portable.js test_shell.js build_travel.py test_travel_build.py").split()
     paths.extend(("history.py history_sources.py private_import.py test_history.py test_models.py web/fleet.js web/fleet.css "
                   "test_fleet.py test_voice.js phone.py PHONE.md test_phone.py Connect-Models.pyw "
                   "model_setup.py test_model_setup.py test_form.py connections.py test_connections.py "
