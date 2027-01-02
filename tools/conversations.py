@@ -39,6 +39,9 @@ def check(run):
     if (d.state not in ("candidate", "unresolved") or d.state != run.get("state", "candidate")
             or (d.state == "candidate" and d.waiting()) or d.audit() != run["links"]):
         raise ValueError("Incomplete discussion")
+    # List equality alone treats True and 1.0 as turn 1.
+    if any(type(number) is not int for pair in run["links"] for number in pair):
+        raise ValueError("Expected integer turn numbers in reply links")
     result = dict(run, turns=turns)
     if local:
         deadline = run["sample"] + 90

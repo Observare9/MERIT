@@ -33,6 +33,15 @@ class Conversations(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader.check(run)
 
+    def test_reply_links_require_integer_turn_numbers(self):
+        for number in (True, 1.0):
+            with self.subTest(number=number):
+                run = deepcopy(reader.RUNS[0])
+                link = next(pair for pair in run["links"] if pair[0] == 1)
+                link[0] = number
+                with self.assertRaises(ValueError):
+                    reader.check(run)
+
     def test_no_external_resources_or_unexpanded_markers(self):
         html = reader.render()
         self.assertIn("default-src 'none'", html)
