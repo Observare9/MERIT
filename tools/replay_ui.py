@@ -166,11 +166,15 @@ display(Number.isInteger(wanted)&&wanted>=1&&wanted<=replay.limit?wanted:1);
 </script></html>"""
 
 
+def export(target):
+    if target.is_relative_to(HERE.parent):
+        raise SystemExit("Save the replay outside the repository.")
+    page = render()
+    with target.open("x", encoding="utf8", newline="\n") as output:
+        output.write(page)
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2 or Path(sys.argv[1]).suffix.lower() != ".html":
         raise SystemExit("Give a new .html path outside the checkout.")
-    target = Path(sys.argv[1]).resolve()
-    if target.is_relative_to(HERE.parent):
-        raise SystemExit("Save the replay outside the repository.")
-    with target.open("x", encoding="utf8", newline="\n") as output:
-        output.write(render())
+    export(Path(sys.argv[1]).resolve())

@@ -4,6 +4,8 @@ from http.client import HTTPConnection
 from contextlib import closing
 from pathlib import Path
 import sys
+import tempfile
+from unittest.mock import patch
 from urllib.parse import urlsplit
 import unittest
 from unittest.mock import patch
@@ -58,6 +60,18 @@ class Panel(unittest.TestCase):
 
         with patch.object(Path, "read_text", read_client):
             self.assertIn("\n/*DATA*/\nel('open').click();", ui.render())
+
+    def test_failed_render_leaves_the_export_path_available(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "panel.html"
+            with patch.object(ui, "render", side_effect=ValueError("Replay diverged")):
+                with self.assertRaisesRegex(ValueError, "Replay diverged"):
+                    ui.export(target)
+            self.assertFalse(target.exists())
+            ui.export(target)
+            self.assertEqual(target.read_text("utf8"), ui.render())
+            with self.assertRaises(FileExistsError):
+                ui.export(target)
 
     def test_temporary_chat(self):
         from desktop_sample import sample
