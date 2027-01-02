@@ -10,6 +10,7 @@ WEB = ROOT / "app" / "web"
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "tools")]
 
 from live_dialogue import Dialogue
+from live_sensor import plan
 from recorded_runs import RUNS
 
 
@@ -44,6 +45,10 @@ def check(run):
         raise ValueError("Expected integer turn numbers in reply links")
     result = dict(run, turns=turns)
     if local:
+        # The prompt hashes cover the plan, but not the separate sample field.
+        modes = ({}, {"staged": True}, {"open_roles": True}, {"introduce": True})
+        if not any(plan(run["sample"], **mode) == {"clarification": "", **p} for mode in modes):
+            raise ValueError("Sample and recorded instructions disagree")
         deadline = run["sample"] + 90
         result.update(deadline=deadline, stale=140 >= deadline)
     return result
@@ -81,7 +86,10 @@ if __name__ == "__main__":
         if path.is_relative_to(ROOT):
             raise SystemExit("Choose a new file outside the checkout.")
         page = render()
-        with path.open("x", encoding="utf8", newline="\n") as target:
-            target.write(page)
+        try:
+            with path.open("x", encoding="utf8", newline="\n") as target:
+                target.write(page)
+        except FileExistsError:
+            raise SystemExit("That file already exists. Choose a new .html filename.") from None
     else:
         raise SystemExit("Use --check or supply a new .html path outside this checkout.")

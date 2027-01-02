@@ -3,7 +3,9 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -73,6 +75,25 @@ class Conversations(unittest.TestCase):
 
         with patch.object(Path, "read_text", read_style):
             self.assertIn("\n/*RECORDS*/\n:root", reader.render())
+
+    def test_reference_must_use_the_sample_in_the_prompt(self):
+        for record in reader.RUNS:
+            if "sample" in record:
+                for sample in (43 if record["sample"] == 61 else 61, True, 61.0):
+                    with self.subTest(title=record["title"], sample=sample):
+                        with self.assertRaises(ValueError):
+                            reader.check(dict(record, sample=sample))
+
+    def test_export_refuses_existing_file_without_a_traceback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "discussions.html"
+            target.write_bytes(b"previous export")
+            result = subprocess.run([sys.executable, "-I", "-B", reader.__file__, str(target)],
+                                    text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(target.read_bytes(), b"previous export")
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertIn("already exists", result.stderr)
 
     def test_reference_boundary(self):
         for sample, stale in [(49, True), (50, True), (51, False)]:
